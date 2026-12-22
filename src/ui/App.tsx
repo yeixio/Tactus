@@ -15,6 +15,7 @@ import { CodeWorkspace } from './Code'
 import { Lab } from './Lab'
 import { Perform } from './Perform'
 import { ExportDialog } from './Export'
+import { ShareDialog } from './Share'
 
 const TABS: { id: Workspace; label: string; key: string }[] = [
   { id: 'home', label: 'Home', key: '' },
@@ -27,6 +28,7 @@ const TABS: { id: Workspace; label: string; key: string }[] = [
 export function App() {
   const ws = useApp((s) => s.workspace)
   const [exporting, setExporting] = useState(false)
+  const [sharing, setSharing] = useState(false)
   useGlobalKeys()
   useAutosave()
   useLearnCapture()
@@ -46,7 +48,7 @@ export function App() {
   }, [])
   return (
     <div className={`app ws-${ws} ${isMac ? 'mac' : ''}`}>
-      <TopBar onExport={() => setExporting(true)} />
+      <TopBar onExport={() => setExporting(true)} onShare={() => setSharing(true)} />
       <main className="workspace">
         {ws === 'home' && <Home />}
         {ws === 'studio' && <Studio />}
@@ -56,12 +58,13 @@ export function App() {
       </main>
       <StatusBar />
       <Tips />
+      {sharing && <ShareDialog onClose={() => setSharing(false)} />}
       {exporting && <ExportDialog onClose={() => setExporting(false)} />}
     </div>
   )
 }
 
-function TopBar({ onExport }: { onExport: () => void }) {
+function TopBar({ onExport, onShare }: { onExport: () => void; onShare: () => void }) {
   const ws = useApp((s) => s.workspace)
   const p = useApp((s) => s.project)
   const canUndo = useApp((s) => s.past.length > 0)
@@ -108,6 +111,7 @@ function TopBar({ onExport }: { onExport: () => void }) {
       <button className="ghost" disabled={!canUndo} onClick={() => st.undo()} title={`Undo (${isMac ? '⌘' : 'Ctrl'}+Z)`}><Icon name="undo" /></button>
       <button className="ghost" disabled={!canRedo} onClick={() => st.redo()} title={`Redo (${isMac ? '⌘⇧' : 'Ctrl+Shift+'}Z)`}><Icon name="redo" /></button>
       <button className="ghost" onClick={() => save(true)} title="Save the project to a folder">Save</button>
+      <button className="ghost" onClick={onShare} title="Share: get a link that plays this song in a browser" aria-label="Share"><Icon name="share" /></button>
       <button className="primary" onClick={onExport}>Export</button>
     </header>
   )

@@ -3,8 +3,8 @@ import { useApp, useEngine } from '../state/store'
 import { explainAutomated, useAutomated } from './Automation'
 import type { TemplateIcon } from '../model/project'
 import {
-  Building2, ChevronDown, ChevronUp, Circle, CodeXml, Coffee, Copy, Dices, Disc3, FilePlus2, KeyboardMusic, ListMusic, Metronome, MoonStar, Play, Plus,
-  Redo2, Spline, Square, SquareTerminal, Sunset, Undo2, WandSparkles, X, Zap, type LucideIcon,
+  Building2, Check, ChevronDown, ChevronUp, Circle, CodeXml, Coffee, Copy, Dices, Disc3, FilePlus2, GitFork, KeyboardMusic, Link, ListMusic, Metronome, MoonStar, Play, Plus,
+  Redo2, Share2, Spline, Square, SquareArrowOutUpRight, SquareTerminal, Sunset, Undo2, WandSparkles, X, Zap, type LucideIcon,
 } from 'lucide-react'
 
 interface KnobProps {
@@ -146,6 +146,7 @@ export function NumberDrag({ value, min, max, step = 1, onChange, suffix, width 
 const ICONS = {
   play: Play, stop: Square, song: ListMusic, rec: Circle, plus: Plus, undo: Undo2, redo: Redo2, x: X,
   dice: Dices, code: CodeXml, copy: Copy, up: ChevronUp, down: ChevronDown, wand: WandSparkles, keys: KeyboardMusic, metronome: Metronome, automation: Spline,
+  share: Share2, link: Link, fork: GitFork, open: SquareArrowOutUpRight, check: Check,
 } satisfies Record<string, LucideIcon>
 /** Transport glyphs read better solid; everything else uses the outline style. */
 const SOLID = new Set(['play', 'stop', 'rec'])

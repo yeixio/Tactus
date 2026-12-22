@@ -22,6 +22,8 @@ src/engine/    the audio engine core (pure TypeScript), its message protocol, th
 src/audio/     the bridge between app state and the engine, and Web MIDI
 src/state/     the zustand store, with undo/redo and autosave
 src/ui/        React workspaces: Home, Studio, Code, Instrument Lab, Perform, Export
+src/share/     share links, loading songs from GitHub, and safety checks for shared songs
+src/play/      the web player that share links open (see sharing.md)
 electron/      the desktop shell: file system, dialogs, MIDI permission
 tests/         vitest tests for the engine, language, generators and projects
 ```

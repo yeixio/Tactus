@@ -58,6 +58,7 @@ DAWs treat music as audio and MIDI to arrange. Live-coding tools treat it as tex
 - **Record what you play.** Press Record and play the pads, your computer keyboard or a MIDI keyboard. The notes land in the clip as it loops, in time, with a count-in and a click.
 - **MIDI.** Keyboards play the selected track, and MIDI learn maps knobs, faders, pads, scenes and clips. Mappings save with the project.
 - **Projects are folders.** `project.json` plus readable `.tac` sources, ready for git. Autosave and undo/redo are built in.
+- **Share a link.** Anyone can hear the song in their browser and see how it's made. The song travels inside the link, or plays straight from a public GitHub repository. See [sharing](docs/sharing.md).
 - **Export.** WAV at 16 or 24-bit and 44.1 or 48 kHz, as the whole song or a scene loop, rendered offline by the same engine you hear.
 
 ## Quick start

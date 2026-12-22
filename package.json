@@ -38,7 +38,9 @@
     "dist:mac": "npm run build && electron-builder --mac",
     "dist:win": "npm run build && electron-builder --win",
     "dist:linux": "npm run build && electron-builder --linux",
-    "web": "vite"
+    "web": "vite",
+    "player": "vite --config vite.player.config.ts",
+    "build:player": "tsc --noEmit && vite build --config vite.player.config.ts"
   },
   "build": {
     "appId": "io.tactus.app",
