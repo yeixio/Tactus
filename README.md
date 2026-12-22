@@ -55,6 +55,7 @@ DAWs treat music as audio and MIDI to arrange. Live-coding tools treat it as tex
 - **Visual and code stay in sync.** Draw notes and the code updates. Edit the code and the Studio updates. Both edit the same song.
 - **Musical guardrails.** Safe mode keeps sounds in pleasant ranges and snaps notes to the key. The piano roll draws in-key chords. A tip appears when your bass fights the kick. Turn safe mode off for full control.
 - **Inspiration engine.** Generate drums, basslines, chords, arpeggios, melodies and variations. Each one is a reproducible code expression like `arp("Am F C G", up, 7)`, and your original clip is always kept.
+- **Record what you play.** Press Record and play the pads, your computer keyboard or a MIDI keyboard. The notes land in the clip as it loops, in time, with a count-in and a click.
 - **MIDI.** Keyboards play the selected track, and MIDI learn maps knobs, faders, pads, scenes and clips. Mappings save with the project.
 - **Projects are folders.** `project.json` plus readable `.tac` sources, ready for git. Autosave and undo/redo are built in.
 - **Export.** WAV at 16 or 24-bit and 44.1 or 48 kHz, as the whole song or a scene loop, rendered offline by the same engine you hear.
@@ -120,7 +121,7 @@ The engine core is plain TypeScript with no browser dependencies, so the same co
 Tactus is at **v0.1**: the core creative loop works end to end. Next up, roughly in order:
 
 - [ ] Audio device and buffer-size picker
-- [ ] Live looping and recording MIDI into clips
+- [ ] Live looping of audio
 - [x] Automation lanes
 - [ ] MIDI clock in and out, Ableton Link, OSC
 - [ ] More instruments: wavetable, granular and a multi-sample sampler

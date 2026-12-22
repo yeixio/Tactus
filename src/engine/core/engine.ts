@@ -373,6 +373,7 @@ export class Engine {
   queue: QueuedEvent[] = []
   songBlock = -1
   songEnded = false
+  countInUntil = 0
   loopSong = true
   duckEnv = 0
   // buses
@@ -387,6 +388,12 @@ export class Engine {
   monitor = false
   events: PlayedEvent[] = []
   recording = false
+  capture = false
+  // metronome
+  click = false
+  clickAt = -1 // sample offset of a click starting in this block
+  clickPos = -1 // samples into the sounding click, -1 when silent
+  clickHz = 1000
   recChunks: Float32Array[][] = []
   voicesActive = 0
   detune = new Float64Array(8)
@@ -415,7 +422,7 @@ export class Engine {
         break
       case 'params': this.applyParams(m.tracks, m.master); break
       case 'sample': this.addSample(m.id, { channels: m.channels, sampleRate: m.sampleRate }); break
-      case 'play': this.play(m.mode, m.fromBar ?? 0); break
+      case 'play': this.play(m.mode, m.fromBar ?? 0, m.countIn ?? 0); break
       case 'stop': this.stop(); break
       case 'launchScene': {
         const sc = this.song.scenes.find((s) => s.id === m.scene)
@@ -431,10 +438,12 @@ export class Engine {
         this.launch(t, m.clip, m.at)
         break
       }
-      case 'noteOn': { const ti = this.trackIndex.get(m.track); if (ti !== undefined) this.trigger(ti, m.pitch, m.vel, -1, 0); break }
-      case 'noteOff': { const ti = this.trackIndex.get(m.track); if (ti !== undefined) this.release(ti, m.pitch); break }
+      case 'noteOn': { const ti = this.trackIndex.get(m.track); if (ti !== undefined) { this.trigger(ti, m.pitch, m.vel, -1, 0); this.reportInput(ti, true, m.pitch, m.vel) } break }
+      case 'noteOff': { const ti = this.trackIndex.get(m.track); if (ti !== undefined) { this.release(ti, m.pitch); this.reportInput(ti, false, m.pitch, 0) } break }
       case 'preview': { const ti = this.trackIndex.get(m.track); if (ti !== undefined) this.trigger(ti, m.pitch, m.vel, Math.round(m.len * this.samplesPerStep), 0); break }
       case 'monitor': this.monitor = m.events; break
+      case 'capture': this.capture = m.on; break
+      case 'click': this.click = m.on; break
       case 'record':
         if (m.on) { this.recording = true; this.recChunks = [] }
         else if (this.recording) {
@@ -448,6 +457,17 @@ export class Engine {
         }
         break
     }
+  }
+
+  /** Tell the control side exactly when a hand-played note landed, so it can be written into a clip. */
+  reportInput(ti: number, on: boolean, pitch: number, vel: number) {
+    if (!this.capture || !this.playing) return
+    const t = this.tracks[ti]
+    const queued = t.queued !== undefined
+    this.post({
+      type: 'input', on, track: t.id, pitch, vel, step: this.stepPos,
+      clip: t.playing, clipStart: t.clipStart, next: queued ? t.queued! : null, nextStart: queued ? t.queuedAt : null,
+    })
   }
 
   applySong(song: EngineSong) {
@@ -502,7 +522,8 @@ export class Engine {
     if (this.playing && this.mode === 'song') {
       let total = 0
       for (const b of this.song.arrangement) total += b.bars * 16
-      step = total > 0 && this.loopSong ? this.stepPos % total : this.stepPos
+      const pos = Math.max(0, this.stepPos) // negative while counting in
+      step = total > 0 && this.loopSong ? pos % total : pos
     }
     for (const t of this.tracks) {
       const lanes = t.fixed.automation
@@ -558,7 +579,7 @@ export class Engine {
     if (s) this.samples.set(id, s)
   }
 
-  play(mode: 'live' | 'song', fromBar: number) {
+  play(mode: 'live' | 'song', fromBar: number, countIn = 0) {
     const silent = !this.playing && this.voicesActive === 0
     this.mode = mode
     this.playing = true
@@ -592,6 +613,10 @@ export class Engine {
       // from silence, start right at the automated levels instead of gliding to them
       if (silent) { for (const t of this.tracks) t.sVol = t.params.volume; this.sMaster = -1 }
     }
+    // count in: run the clock up to the start, with only the click sounding
+    this.stepPos -= countIn * 16
+    this.nextStep -= countIn * 16
+    this.countInUntil = this.nextStep + countIn * 16
   }
 
   stop() {
@@ -618,6 +643,12 @@ export class Engine {
   /** Handle quantized actions and trigger the notes of one 16th step. */
   scheduleStep(s: number) {
     const sps = this.samplesPerStep
+    const countingIn = s < this.countInUntil
+    if ((this.click || countingIn) && s % 4 === 0) {
+      this.clickAt = Math.max(0, Math.floor((s - this.stepPos) * sps))
+      this.clickHz = s % 16 === 0 ? 1600 : 1050
+    }
+    if (countingIn) return
     if (this.pendingSong) {
       const q = this.pendingSong.at === 'bar' ? 16 : this.pendingSong.at === 'beat' ? 4 : 1
       if (s % q === 0) { this.applySong(this.pendingSong.song); this.pendingSong = null }
@@ -1004,8 +1035,23 @@ export class Engine {
     }
     this.masterPeak = mp
     if (this.recording) this.recChunks.push([outL.slice(0, n), outR.slice(0, n)])
+    if (this.clickAt >= 0 || this.clickPos >= 0) this.renderClick(outL, outR, n)
     this.sampleTime = blockEnd
     if (this.playing) this.stepPos += n / sps
+  }
+
+  /** The metronome, added after the recording tap so it never ends up in a WAV. */
+  renderClick(outL: Float32Array, outR: Float32Array, n: number) {
+    const len = Math.round(this.sr * 0.04)
+    for (let i = 0; i < n; i++) {
+      if (i === this.clickAt) this.clickPos = 0
+      if (this.clickPos < 0) continue
+      const x = 0.3 * Math.sin((TAU * this.clickHz * this.clickPos) / this.sr) * Math.exp((-6 * this.clickPos) / len)
+      outL[i] = Math.max(-1, Math.min(1, outL[i] + x))
+      outR[i] = Math.max(-1, Math.min(1, outR[i] + x))
+      if (++this.clickPos >= len) this.clickPos = -1
+    }
+    this.clickAt = -1
   }
 
   status(load: number): EngineStatus {

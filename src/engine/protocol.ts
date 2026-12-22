@@ -73,7 +73,7 @@ export type ToEngine =
   | { type: 'song'; song: EngineSong; at: Quantize }
   | { type: 'params'; tracks: EngineTrackParams[]; master: EngineMaster }
   | { type: 'sample'; id: string; channels: Float32Array[]; sampleRate: number }
-  | { type: 'play'; mode: 'live' | 'song'; fromBar?: number }
+  | { type: 'play'; mode: 'live' | 'song'; fromBar?: number; countIn?: number } // countIn: bars of click before the start
   | { type: 'stop' }
   | { type: 'launchScene'; scene: string; at: Quantize }
   | { type: 'launchClip'; track: string; clip: string | null; at: Quantize }
@@ -82,6 +82,8 @@ export type ToEngine =
   | { type: 'preview'; track: string; pitch: number; vel: number; len: number }
   | { type: 'monitor'; events: boolean }
   | { type: 'record'; on: boolean }
+  | { type: 'capture'; on: boolean } // report notes played by hand as 'input'
+  | { type: 'click'; on: boolean } // metronome (never part of a recording or an export)
   | { type: 'loopBars'; bars: number | null } // live-mode: none; song-mode loop region not used in MVP
 
 export interface PlayedEvent {
@@ -94,11 +96,25 @@ export interface PlayedEvent {
   absStep: number
 }
 
+/** A note played by hand (noteOn / noteOff), stamped with the engine's own position. */
+export interface PlayedInput {
+  type: 'input'
+  on: boolean
+  track: string
+  pitch: number
+  vel: number
+  step: number // absolute transport position in 16ths, with fraction
+  clip: string | null // clip playing on the track
+  clipStart: number
+  next: string | null // clip waiting to start, if nextStart is set
+  nextStart: number | null
+}
+
 export interface EngineStatus {
   type: 'status'
   playing: boolean
   mode: 'live' | 'song'
-  step: number // absolute transport position in 16ths
+  step: number // absolute transport position in 16ths (negative while counting in)
   time: number
   playingClips: Record<string, string | null>
   clipStart: Record<string, number> // absolute step the playing clip started
@@ -113,5 +129,6 @@ export interface EngineStatus {
 export type FromEngine =
   | EngineStatus
   | { type: 'events'; events: PlayedEvent[] }
+  | PlayedInput
   | { type: 'recorded'; channels: Float32Array[] }
   | { type: 'songEnded' }

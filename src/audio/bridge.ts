@@ -1,6 +1,6 @@
 // Connects the app state to the audio engine running on the audio thread.
 import workletUrl from '../engine/worklet.ts?worker&url'
-import type { FromEngine, PlayedEvent, Quantize, ToEngine } from '../engine/protocol'
+import type { FromEngine, PlayedEvent, PlayedInput, Quantize, ToEngine } from '../engine/protocol'
 import { synthesizeFactorySample } from '../engine/core/samples'
 import { compileSong, resolveAll } from '../model/sound'
 import type { Project } from '../model/types'
@@ -20,6 +20,7 @@ class AudioBridge {
   paramsQueued = false
   monitorOn = false
   onRecorded: ((wav: ArrayBuffer) => void) | null = null
+  onInput: ((m: PlayedInput, latencySeconds: number) => void) | null = null
   preferredRate: number | undefined
 
   /** Start audio (must follow a user gesture). Safe to call repeatedly. */
@@ -53,11 +54,19 @@ class AudioBridge {
       const prev = useEngine.getState().events
       const all: PlayedEvent[] = [...prev, ...m.events]
       useEngine.setState({ events: all.slice(-400) })
-    } else if (m.type === 'recorded') {
+    } else if (m.type === 'input') this.onInput?.(m, this.outputLatency())
+    else if (m.type === 'recorded') {
       const wav = encodeWav(m.channels, this.ctx!.sampleRate, 24)
       useEngine.setState({ recording: false })
       this.onRecorded?.(wav)
     }
+  }
+
+  /** Seconds between the engine making a sound and the person hearing it. */
+  outputLatency() {
+    const ctx = this.ctx as (AudioContext & { outputLatency?: number }) | null
+    const s = (ctx?.baseLatency ?? 0) + (ctx?.outputLatency ?? 0)
+    return Number.isFinite(s) ? Math.max(0, Math.min(0.5, s)) : 0
   }
 
   send(m: ToEngine, transfer?: Transferable[]) {
@@ -157,9 +166,9 @@ class AudioBridge {
     if (!on) useEngine.setState({ events: [] })
   }
 
-  async play(mode: 'live' | 'song', fromBar = 0) {
+  async play(mode: 'live' | 'song', fromBar = 0, countIn = 0) {
     await this.ensure()
-    this.send({ type: 'play', mode, fromBar })
+    this.send({ type: 'play', mode, fromBar, countIn })
   }
   stop() { this.send({ type: 'stop' }) }
   async launchScene(scene: string, at: Quantize) { await this.ensure(); this.send({ type: 'launchScene', scene, at }) }

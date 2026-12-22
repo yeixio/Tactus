@@ -62,7 +62,7 @@ const automationRecorder = new AutomationRecorder()
 function withRecordedMoves(prev: Project, next: Project): Project {
   const st = useEngine.getState().status
   const steps = songBars(next) * 16
-  if (!useApp.getState().recordAutomation || !st?.playing || st.mode !== 'song' || !steps) return next
+  if (!useApp.getState().recordAutomation || !st?.playing || st.mode !== 'song' || st.step < 0 || !steps) return next
   const automation = automationRecorder.capture(prev, next, st.step % steps, Date.now())
   return automation ? freeze({ ...next, automation }, true) : next
 }
@@ -176,6 +176,10 @@ interface EngineState {
   midiInputs: string[]
   lastMidi: string | null
   recording: boolean
+  /** Notes played by hand are being written into the playing clip. */
+  recordingNotes: boolean
+  /** Metronome while recording notes. */
+  click: boolean
 }
 
 export const useEngine = create<EngineState>(() => ({
@@ -188,6 +192,8 @@ export const useEngine = create<EngineState>(() => ({
   midiInputs: [],
   lastMidi: null,
   recording: false,
+  recordingNotes: false,
+  click: true,
 }))
 
 export const currentTrack = (s: { project: Project; selectedTrack: string | null }) => s.project.tracks.find((t) => t.id === s.selectedTrack) ?? null

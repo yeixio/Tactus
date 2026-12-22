@@ -229,7 +229,7 @@ function PadPanel({ track }: { track: Track }) {
             onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add('drop') }}
             onDragLeave={(e) => e.currentTarget.classList.remove('drop')}
             onDrop={(e) => { e.preventDefault(); e.currentTarget.classList.remove('drop'); const f = e.dataTransfer.files[0]; if (f) load(i, f) }}>
-            <button className="pad-hit" onPointerDown={() => audio.preview(track.id, i, 0.95, 1)}>
+            <button className="pad-hit" onPointerDown={() => audio.noteOn(track.id, i, 0.95)}>
               <b>{PAD_NAMES[i]}</b>
               <span className="muted small">{p.sample.startsWith('user:') ? p.sample.slice(5) : p.sample.replace(/^(factory:|sound:drums\/)/, '')}</span>
             </button>

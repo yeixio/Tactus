@@ -39,7 +39,7 @@ export function StepSequencer({ track, clip }: { track: Track; clip: Clip }) {
     <div className="steps" style={{ ['--cell' as string]: `${cell}px` }}>
       {PAD_NAMES.map((pad, pi) => (
         <div className="steps-row" key={pad}>
-          <button className="steps-pad" onPointerDown={() => audio.preview(track.id, pi, 0.9, 1)} title="Click to hear this pad">{pad}</button>
+          <button className="steps-pad" onPointerDown={() => audio.noteOn(track.id, pi, 0.9)} title="Click to play this pad">{pad}</button>
           <div className="steps-cells">
             {Array.from({ length: len }, (_, s) => {
               const n = has(pi, s)
