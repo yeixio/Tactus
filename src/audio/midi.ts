@@ -111,8 +111,7 @@ export function handle(data: Uint8Array) {
       const t = st.project.tracks.find((x) => x.id === track)
       // drum tracks: map notes from C1 (36) upward onto pads (GM-ish layout fallback)
       const pitch = t?.kind === 'drums' ? drumPadFor(note) : note
-      if (t?.kind === 'drums') audio.preview(track, pitch, vel / 127, 1)
-      else audio.noteOn(track, pitch, vel / 127)
+      audio.noteOn(track, pitch, vel / 127)
     } else {
       const track = held.get(note)
       held.delete(note)
