@@ -2,12 +2,13 @@
 // that still exist (matched by name) so playback and selection carry over on live updates.
 
 import type { Diagnostic, Tok } from './lexer'
-import { parseFile, type PClip, type PSong, type PTrack } from './parser'
+import { parseFile, type PAutomate, type PClip, type PSong, type PTrack } from './parser'
 import { INSTRUMENTS } from '../model/soundpack'
 import { DRUM_LINES, PAD_NAMES, SYNTH_PRESETS, drumKit, synthPreset, DRUM_KITS } from '../model/presets'
 import { GenError, runGen, parseGenCall, formatGenCall } from '../model/generate'
 import { parseKey, parseNote } from '../model/theory'
-import { SMART_CONTROLS, type Clip, type Note, type Project, type SmartName, type SynthParams, type Track } from '../model/types'
+import { SMART_CONTROLS, type AutomationLane, type AutomationPoint, type Clip, type Note, type Project, type SmartName, type SynthParams, type Track } from '../model/types'
+import { automatable, cleanPoints, parsePosition } from '../model/automation'
 import { defaultMix, makeTrack, uid, TRACK_COLORS } from '../model/project'
 import { neutralSmart } from '../model/sound'
 
@@ -68,12 +69,12 @@ export function parseDrumLine(pat: string, pad: number, length: number): Note[] 
 export function buildProject(files: SourceFile[], prev: Project): BuildResult {
   const diagnostics: Diagnostic[] = []
   const sourceMap: BuildResult['sourceMap'] = {}
-  const merged: PSong = { settings: [], master: [], tracks: [], scenes: [] }
+  const merged: PSong = { settings: [], master: [], tracks: [], scenes: [], automation: [] }
   const fileOf = new Map<Tok, string>()
   for (const f of files) {
     const r = parseFile(f.name, f.source)
     diagnostics.push(...r.diagnostics)
-    for (const k of ['settings', 'master', 'tracks', 'scenes'] as const) {
+    for (const k of ['settings', 'master', 'tracks', 'scenes', 'automation'] as const) {
       for (const item of r.song[k] as { tok: Tok }[]) fileOf.set(item.tok, f.name);
       (merged[k] as unknown[]).push(...(r.song[k] as unknown[]))
     }
@@ -157,10 +158,36 @@ export function buildProject(files: SourceFile[], prev: Project): BuildResult {
   } else {
     p.arrangement = p.arrangement.filter((a) => p.scenes.some((s) => s.id === a.scene))
   }
+  p.automation = buildAutomation(merged.automation, tracks, fileFor, diagnostics)
   void warn
 
   const hasErrors = diagnostics.some((d) => d.severity === 'error')
   return { project: hasErrors ? null : p, diagnostics, sourceMap }
+}
+
+function buildAutomation(items: PAutomate[], tracks: Track[], fileFor: (t: Tok) => string, diags: Diagnostic[]): AutomationLane[] {
+  const lanes: AutomationLane[] = []
+  for (const a of items) {
+    const f = fileFor(a.tok)
+    const t = a.master ? null : tracks.find((x) => x.name === a.track)
+    if (t === undefined) { diags.push(err(f, a.tok, `No track named "${a.track}"`)); continue }
+    const defs = automatable(t)
+    const d = defs.find((x) => x.word === a.param)
+    if (!d) { diags.push(err(f, a.tok, `"${a.param}" can't be automated on ${t ? `a ${t.kind} track` : 'the master'}. Use ${defs.map((x) => x.word).join(', ')}.`)); continue }
+    const owner = t?.id ?? 'master'
+    if (lanes.some((l) => l.track === owner && l.param === d.param)) { diags.push(err(f, a.tok, `${a.track} ${a.param} is already automated above`)); continue }
+    const points: AutomationPoint[] = []
+    for (const part of a.points.split(',').map((x) => x.trim()).filter(Boolean)) {
+      const [pos, val, ...rest] = part.split(/\s+/)
+      const step = parsePosition(pos)
+      const value = /^-?(\d+\.?\d*|\.\d+)$/.test(val ?? '') ? Number(val) : NaN
+      if (step === null || Number.isNaN(value) || rest.length) { diags.push(err(f, a.pointsTok, `"${part}" is not a point. Write a position and a value, like "5 0.8" for bar 5 or "5.3 0.8" for its third beat.`)); continue }
+      if (value < d.min || value > d.max) { diags.push(err(f, a.pointsTok, `${a.param} runs from ${d.min} to ${d.max}`)); continue }
+      points.push({ step, value })
+    }
+    lanes.push({ track: owner, param: d.param, points: cleanPoints(points, d) })
+  }
+  return lanes
 }
 
 function err(file: string, t: Tok, message: string): Diagnostic {

@@ -24,6 +24,8 @@ src/engine/    the audio engine core (pure TypeScript), its message protocol, th
 src/audio/     the bridge between app state and the engine, and Web MIDI
 src/state/     the zustand store, with undo/redo and autosave
 src/ui/        React workspaces: Home, Studio, Code, Instrument Lab, Perform, Export
+src/share/     share links, loading songs from GitHub, and safety checks for shared songs
+src/play/      the web player that share links open (see sharing.md)
 electron/      the desktop shell: file system, dialogs, MIDI permission
 tests/         vitest tests for the engine, language, generators and projects
 ```
@@ -34,6 +36,7 @@ tests/         vitest tests for the engine, language, generators and projects
 
 - **Studio, Lab and Perform** change the project through actions in the store.
 - **Code** prints the project as text with [`print.ts`](../src/dsl/print.ts) and parses text back into it with [`parser.ts`](../src/dsl/parser.ts) and [`build.ts`](../src/dsl/build.ts). Tracks and clips are matched by name, so their ids stay the same and the music doesn't restart when you run code.
+- **Automation lanes** are breakpoints in song time, kept next to the arrangement ([`automation.ts`](../src/model/automation.ts)). The recorder there compares the project before and after each edit, so knobs, MIDI controllers and touch controls are all recorded the same way.
 - **Smart controls and macros** never change the stored synth settings. [`sound.ts`](../src/model/sound.ts) resolves them on top of the base sound each time parameters are sent to the engine, so turning Warmth back to its starting value gives you exactly the sound you started with.
 
 ## MIDI files
@@ -63,7 +66,7 @@ Effects are per-track drive, DJ filter, sidechain duck and sends, then a master 
 The UI talks to the engine only through messages defined in [`src/engine/protocol.ts`](../src/engine/protocol.ts):
 
 - `song`: a compiled song (clips, scenes, arrangement), applied at a quantize point.
-- `params`: resolved sound parameters for every track and the master.
+- `params`: resolved sound parameters for every track and the master, with their automation lanes. The engine plays the lanes itself in song mode, so live playback and export match.
 - `sample`, `play`, `stop`, `launchScene`, `launchClip`, `noteOn`, `noteOff`, `preview`, `monitor`, `record`.
 
 The engine replies with status (position, DSP load, voices), played events for the event monitor, and recorded audio.

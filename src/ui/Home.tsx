@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../state/store'
 import { audio } from '../audio/bridge'
-import { MOODS, TEMPLATES, blankProject, projectFromTemplate, type Template } from '../model/project'
+import { MOODS, TEMPLATES, blankProject, projectFromTemplate, uid, type Template } from '../model/project'
 import { loadDraft, openProject, openRecent, recentProjects, isDesktop } from '../platform'
 import type { Project } from '../model/types'
 import { APP_NAME } from '../brand'
+import { readLink, unpackSong } from '../share/link'
 import { Icon, StyleIcon } from './controls'
 import { pickMidi } from './MidiImport'
 
@@ -78,6 +79,7 @@ export function Home() {
             </button>
           ))}
           <button className="ghost" onClick={async () => { try { const l = await openProject(); if (l) load(l.project, l.path) } catch (e) { setError(String((e as Error).message ?? e)) } }}>Open project…</button>
+          <OpenLink onOpen={(p) => load(p, null)} />
           <button className="ghost" onClick={pickMidi} title="You can also drop a .mid file anywhere in the window">Import MIDI file…</button>
           {!isDesktop && <div className="muted small">Running in a browser: projects save as downloads and your last session is kept in this browser.</div>}
           {error && <div className="banner bad">{error}</div>}
@@ -95,5 +97,34 @@ export function Home() {
         </div>
       </div>
     </div>
+  )
+}
+
+/** Opens a song link. The song is inside the link, so the app doesn't go online for it. */
+function OpenLink({ onOpen }: { onOpen: (p: Project) => void }) {
+  const [open, setOpen] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const read = async (text: string) => {
+    setError(null)
+    if (!text.trim()) return
+    try {
+      let src
+      try { src = readLink(text.trim()) } catch { src = null }
+      if (src?.kind === 'repo' || src?.kind === 'demo') throw new Error(`Open that link in your browser first. Then press "Open in ${APP_NAME}" there and paste the song link it gives you.`)
+      if (src?.kind !== 'song') throw new Error('That is not a song link.')
+      // new id: this is your copy, not the author's song
+      onOpen({ ...(await unpackSong(src.data)), id: uid('prj') })
+    } catch (e) { setError((e as Error).message) }
+  }
+  if (!open) return <button className="ghost" onClick={() => setOpen(true)}>Open link…</button>
+  return (
+    <form className="open-link" onSubmit={(e) => { e.preventDefault(); read(String(new FormData(e.currentTarget).get('link') ?? '')) }}>
+      <div className="row">
+        <input name="link" className="grow" autoFocus placeholder="Paste a song link" aria-label="Song link" spellCheck={false} autoComplete="off" />
+        <button className="primary" type="submit">Open</button>
+        <button className="ghost" type="button" onClick={() => { setOpen(false); setError(null) }}>Cancel</button>
+      </div>
+      {error && <div className="small bad" role="alert">{error}</div>}
+    </form>
   )
 }

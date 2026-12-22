@@ -12,6 +12,11 @@ All notable changes to Tactus are listed here. The format follows [Keep a Change
 - Recorded sounds: five drum kits (`studio`, `house`, `boom-bap`, `electro`, `trap`) and a sampled grand piano with `grand-piano`, `soft-piano` and `lofi-piano` presets. All public domain or CC0.
 - A stereo chorus on the synth (the Chorus knob), used by the keys and pad presets.
 - Record your own sounds with the microphone: press **Rec** on a drum pad, or pick the `sampler` preset (or set oscillator 1 to *your sound*) and record a note to play across the keyboard. Takes are trimmed, normalized and pitch-detected automatically, and saved with the project (#50).
+- Record what you play into a clip: press **Record** in the clip editor (or R) and play the pads, the computer keyboard or a MIDI keyboard. Notes land on the nearest 16th in the clip as it loops, on top of what is there, and one undo removes the whole take. Recording from a stop counts in one bar.
+- A metronome click while recording notes.
+- Automation lanes: draw filter sweeps, fades and other mix moves under any track in the Timeline, or press **Record automation** and move the knobs while the song plays. Lanes are saved in the song, play in exports, and can be written in code with `automate`.
+- Share a song as a link that plays it in a web browser, with its notes, scenes and code. The song travels inside the link, or the link can point at a public GitHub repository. See [sharing](docs/sharing.md) (#33).
+- Open link on the home screen opens a song someone shared with you.
 - MIDI export: the whole song, a scene or a single clip as a `.mid` file for any DAW, with track names, tempo, swing and scene markers (#16).
 - MIDI import: open a `.mid` file as a new song or add it to the current one, from the Home screen, the Add track menu or by dropping it on the window (#15).
 

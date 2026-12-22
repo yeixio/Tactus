@@ -110,7 +110,7 @@ function SynthPanel({ track }: { track: Track }) {
   const set = (k: keyof SynthParams) => (v: number | string | boolean) =>
     st.update((d) => { (A.findTrack(d, track.id)!.synth as unknown as Record<string, unknown>)[k] = v }, { key: `syn:${track.id}:${k}` })
   const K = (k: keyof SynthParams, label: string, min: number, max: number, o: { log?: boolean; fmt?: (v: number) => string; step?: number } = {}) => (
-    <Knob size={46} label={label} value={sp[k] as number} min={min} max={max} log={o.log} def={synthPreset(track.preset)[k] as number} color={track.color}
+    <Knob size={46} automation={`mix:${track.id}:${k}`} label={label} value={sp[k] as number} min={min} max={max} log={o.log} def={synthPreset(track.preset)[k] as number} color={track.color}
       onChange={(v) => set(k)(o.step ? Math.round(v / o.step) * o.step : v)} format={o.fmt ?? ((v) => v.toFixed(2))} />
   )
   const waves = (['saw', 'square', 'triangle', 'sine'] as Wave[]).map((w) => ({ value: w as string, label: <WaveIcon w={w} />, title: w }))
@@ -229,7 +229,7 @@ function PadPanel({ track }: { track: Track }) {
             onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add('drop') }}
             onDragLeave={(e) => e.currentTarget.classList.remove('drop')}
             onDrop={(e) => { e.preventDefault(); e.currentTarget.classList.remove('drop'); const f = e.dataTransfer.files[0]; if (f) load(i, f) }}>
-            <button className="pad-hit" onPointerDown={() => audio.preview(track.id, i, 0.95, 1)}>
+            <button className="pad-hit" onPointerDown={() => audio.noteOn(track.id, i, 0.95)}>
               <b>{PAD_NAMES[i]}</b>
               <span className="muted small">{p.sample.startsWith('user:') ? p.sample.slice(5) : p.sample.replace(/^(factory:|sound:drums\/)/, '')}</span>
             </button>

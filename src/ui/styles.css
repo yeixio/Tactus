@@ -73,14 +73,20 @@ input.proj-name { width: 200px; }
 .transport { display: flex; align-items: center; gap: 6px; margin-left: 6px; }
 .tbtn { width: 32px; height: 30px; justify-content: center; padding: 0; border-radius: 8px; }
 .tbtn.on { background: var(--ok); color: #0e1f19; border-color: var(--ok); }
+.tbtn.auto.on { background: var(--accent2); color: #2a1e00; border-color: var(--accent2); }
 .tbtn.rec { color: var(--bad); }
 .tbtn.rec.on { background: var(--bad); color: #fff; border-color: var(--bad); animation: pulse 1s infinite; }
+.note-rec { color: var(--bad); }
+.note-rec.on { background: var(--bad); color: #fff; border-color: var(--bad); animation: pulse 1s infinite; }
+.ghost.click { color: var(--muted); }
+.ghost.click.on { color: var(--accent2); }
 @keyframes pulse { 50% { opacity: 0.6; } }
 .pos { background: #0f1013; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; min-width: 64px; text-align: center; color: var(--accent2); }
 .tfield { display: flex; align-items: center; gap: 4px; }
 .tfield select { font-size: 12px; padding: 2px 3px; max-width: 96px; }
 .safe { white-space: nowrap; }
-@media (max-width: 1360px) { .tfield > span { display: none; } .tabs button { padding: 4px 8px; } }
+@media (max-width: 1500px) { .topbar .tfield > span { display: none; } .tabs button { padding: 4px 8px; } }
+@media (max-width: 1360px) { .topbar { gap: 5px; } .transport { gap: 4px; margin-left: 2px; } .tfield select { max-width: 72px; } }
 .tfield > span { font-size: 10px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.06em; }
 .numdrag { display: inline-block; background: #0f1013; border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; text-align: center; cursor: ns-resize; font-family: var(--mono); font-size: 12px; }
 input.numdrag { cursor: text; }
@@ -98,6 +104,12 @@ input.numdrag { cursor: text; }
 .modal-back { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; z-index: 60; }
 .modal { background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; padding: 18px 20px; width: 440px; display: flex; flex-direction: column; gap: 10px; }
 .modal h3 { margin: 0 0 4px; }
+.modal.share { width: 520px; }
+.modal.share p { margin: 0; }
+.modal.share .banner { margin: 0; }
+.modal.share .section-title { margin: 6px 0 -4px; }
+.wrap-tight { flex-wrap: wrap; }
+.open-link { width: 100%; max-width: 460px; }
 .field { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; }
 .field > span { color: var(--muted); }
 .midi-tracks { display: flex; flex-direction: column; gap: 4px; max-height: 40vh; overflow: auto; }
@@ -115,6 +127,8 @@ input.numdrag { cursor: text; }
 .knob svg { display: block; }
 .knob-label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; display: flex; gap: 3px; align-items: center; white-space: nowrap; }
 .knob-value { font-family: var(--mono); font-size: 10.5px; color: var(--text); opacity: 0.8; }
+.auto-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent2); }
+.fader-track .auto-dot { position: absolute; top: 4px; right: 4px; }
 .midi-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ok); }
 .learnable { outline: 1px dashed #4a8; outline-offset: 2px; border-radius: 6px; cursor: pointer; }
 .learning { outline: 2px solid var(--ok) !important; animation: pulse 0.8s infinite; }
@@ -187,6 +201,20 @@ input.numdrag { cursor: text; }
 .tl-cell { flex: none; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #17181c; overflow: hidden; cursor: pointer; }
 .tl-reps { display: flex; height: 100%; }
 .tl-rep { overflow: hidden; border-right: 1px dashed #2c2f36; padding: 4px 1px; background: color-mix(in srgb, var(--tc) 8%, transparent); }
+.tl-name { overflow: hidden; text-overflow: ellipsis; }
+.tl-auto-add { width: 86px; flex: none; font-size: 11px; padding: 1px 2px; color: var(--muted); }
+.tl-lane { border-bottom: 1px solid var(--line); }
+.tl-lane .tl-label { cursor: default; padding-left: 24px; }
+.tl-lane-name { font-size: 12px; }
+.tl-lane-svg { flex: none; background: #131418; cursor: crosshair; touch-action: none; overflow: visible; }
+.tl-lane-svg .bar { stroke: #22252b; }
+.tl-lane-svg .bar.four { stroke: var(--line); }
+.tl-lane-svg .zero { stroke: var(--line2); stroke-dasharray: 3 3; }
+.tl-lane-svg .fill { fill: var(--tc); opacity: 0.12; }
+.tl-lane-svg .curve { fill: none; stroke: var(--tc); stroke-width: 1.75; }
+.tl-lane-svg .curve.empty { stroke-dasharray: 4 4; opacity: 0.6; }
+.tl-lane-svg .dot { fill: var(--tc); stroke: #131418; stroke-width: 1.5; pointer-events: none; }
+.tl-lane-svg .grab { fill: transparent; cursor: grab; }
 .tl-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); pointer-events: none; }
 .mixer { display: flex; gap: 8px; padding: 12px; overflow-x: auto; height: 100%; align-items: stretch; }
 .strip { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--tc); border-radius: var(--r); padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 132px; flex: none; }

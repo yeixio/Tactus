@@ -2,17 +2,20 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp, useEngine, type Workspace } from '../state/store'
 import { audio } from '../audio/bridge'
 import { initMidi } from '../audio/midi'
+import { onNotesRecorded, toggleNoteRecording } from '../audio/noteRecorder'
 import { saveDraft, saveProject, exportAudio, isMac } from '../platform'
 import { NOTE_NAMES, keyName } from '../model/theory'
 import { SCALES, type ScaleName } from '../model/types'
 import { APP_NAME } from '../brand'
 import { Icon, NumberDrag } from './controls'
+import { AutomationButton } from './Automation'
 import { Home } from './Home'
 import { Studio } from './Studio'
 import { CodeWorkspace } from './Code'
 import { Lab } from './Lab'
 import { Perform } from './Perform'
 import { ExportDialog } from './Export'
+import { ShareDialog } from './Share'
 import { MidiImportDialog } from './MidiImport'
 
 const TABS: { id: Workspace; label: string; key: string }[] = [
@@ -26,6 +29,7 @@ const TABS: { id: Workspace; label: string; key: string }[] = [
 export function App() {
   const ws = useApp((s) => s.workspace)
   const [exporting, setExporting] = useState(false)
+  const [sharing, setSharing] = useState(false)
   useGlobalKeys()
   useAutosave()
   useLearnCapture()
@@ -35,6 +39,9 @@ export function App() {
     const start = () => audio.ensure()
     window.addEventListener('pointerdown', start, { once: true })
     window.addEventListener('keydown', start, { once: true })
+    onNotesRecorded((n) => {
+      if (n) useApp.getState().tip({ id: 'notes-recorded', text: `Recorded ${n} ${n === 1 ? 'note' : 'notes'} into the clip. Undo removes the whole take.` })
+    })
     audio.onRecorded = async (wav) => {
       const p = useApp.getState().project
       await exportAudio(`${p.name} - performance ${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.wav`, wav, useApp.getState().projectPath)
@@ -42,7 +49,7 @@ export function App() {
   }, [])
   return (
     <div className={`app ws-${ws} ${isMac ? 'mac' : ''}`}>
-      <TopBar onExport={() => setExporting(true)} />
+      <TopBar onExport={() => setExporting(true)} onShare={() => setSharing(true)} />
       <main className="workspace">
         {ws === 'home' && <Home />}
         {ws === 'studio' && <Studio />}
@@ -52,26 +59,28 @@ export function App() {
       </main>
       <StatusBar />
       <Tips />
+      {sharing && <ShareDialog onClose={() => setSharing(false)} />}
       <MidiImportDialog />
       {exporting && <ExportDialog onClose={() => setExporting(false)} />}
     </div>
   )
 }
 
-function TopBar({ onExport }: { onExport: () => void }) {
+function TopBar({ onExport, onShare }: { onExport: () => void; onShare: () => void }) {
   const ws = useApp((s) => s.workspace)
   const p = useApp((s) => s.project)
   const canUndo = useApp((s) => s.past.length > 0)
   const canRedo = useApp((s) => s.future.length > 0)
   const status = useEngine((s) => s.status)
   const recording = useEngine((s) => s.recording)
+  const recordingNotes = useEngine((s) => s.recordingNotes)
   const dirty = useApp((s) => s.dirty)
   const savedAt = useApp((s) => s.savedAt)
   const path = useApp((s) => s.projectPath)
   const st = useApp.getState()
   const playing = !!status?.playing
   const step = status?.step ?? 0
-  const pos = `${Math.floor(step / 16) + 1}.${Math.floor((step % 16) / 4) + 1}.${Math.floor(step % 4) + 1}`
+  const pos = step < 0 ? `in ${Math.ceil(-step / 4)}` : `${Math.floor(step / 16) + 1}.${Math.floor((step % 16) / 4) + 1}.${Math.floor(step % 4) + 1}`
   const [editName, setEditName] = useState(false)
   return (
     <header className="topbar">
@@ -86,7 +95,9 @@ function TopBar({ onExport }: { onExport: () => void }) {
         <button className={`tbtn ${playing && status?.mode === 'live' ? 'on' : ''}`} title="Play the session: clips and scenes (Space)" onClick={() => audio.play('live')}><Icon name="play" /></button>
         <button className={`tbtn ${playing && status?.mode === 'song' ? 'on' : ''}`} title="Play the arranged song from the start" onClick={() => audio.play('song')}><Icon name="song" /></button>
         <button className="tbtn" title="Stop (Space)" onClick={() => audio.stop()}><Icon name="stop" /></button>
+        {ws !== 'home' && ws !== 'studio' && <button className={`tbtn rec ${recordingNotes ? 'on' : ''}`} title={recordingNotes ? 'Stop recording notes (R)' : 'Record what you play into the selected clip (R)'} onClick={toggleNoteRecording}><Icon name="keys" /></button>}
         <button className={`tbtn rec ${recording ? 'on' : ''}`} title={recording ? 'Stop recording and save a WAV' : 'Record what you hear to a WAV'} onClick={() => audio.record(!recording)}><Icon name="rec" /></button>
+        <AutomationButton />
         <div className="pos mono">{pos}</div>
         <div className="tfield"><span>BPM</span><NumberDrag value={p.bpm} min={40} max={240} onChange={(v) => st.update((d) => { d.bpm = v }, { key: 'bpm', at: 'beat' })} width={42} /></div>
         <div className="tfield"><span>Key</span>
@@ -102,6 +113,7 @@ function TopBar({ onExport }: { onExport: () => void }) {
       <button className="ghost" disabled={!canUndo} onClick={() => st.undo()} title={`Undo (${isMac ? '⌘' : 'Ctrl'}+Z)`}><Icon name="undo" /></button>
       <button className="ghost" disabled={!canRedo} onClick={() => st.redo()} title={`Redo (${isMac ? '⌘⇧' : 'Ctrl+Shift+'}Z)`}><Icon name="redo" /></button>
       <button className="ghost" onClick={() => save(true)} title="Save the project to a folder">Save</button>
+      <button className="ghost" onClick={onShare} title="Share: get a link that plays this song in a browser" aria-label="Share"><Icon name="share" /></button>
       <button className="primary" onClick={onExport}>Export</button>
     </header>
   )
@@ -210,6 +222,7 @@ function useGlobalKeys() {
         if (useEngine.getState().status?.playing) audio.stop(); else audio.play('live')
         return
       }
+      if (e.key.toLowerCase() === 'r' && !e.repeat && st.workspace !== 'home') { toggleNoteRecording(); return }
       if (/^[1-9]$/.test(e.key) && (st.workspace === 'perform' || st.workspace === 'studio')) {
         const sc = st.project.scenes[Number(e.key) - 1]
         if (sc) audio.launchScene(sc.id, st.quantize)
@@ -222,7 +235,7 @@ function useGlobalKeys() {
       if (k in KEYMAP && (st.workspace === 'lab' || st.workspace === 'studio' || st.workspace === 'perform') && st.selectedTrack) {
         const t = st.project.tracks.find((x) => x.id === st.selectedTrack)
         if (!t) return
-        if (t.kind === 'drums') { audio.preview(t.id, KEYMAP[k] % 8, 0.9, 1); return }
+        if (t.kind === 'drums') { audio.noteOn(t.id, KEYMAP[k] % 8, 0.9); return }
         const pitch = (octave.current + 1) * 12 + KEYMAP[k]
         down.set(k, { track: t.id, pitch })
         audio.noteOn(t.id, pitch, 0.85)

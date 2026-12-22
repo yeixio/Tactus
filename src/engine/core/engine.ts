@@ -3,7 +3,7 @@
 // Real-time rules: no allocation in the hot path after warm-up, no blocking, bounded work.
 
 import type { DrumPad, SynthParams } from '../../model/types'
-import type { EngineClip, EngineMaster, EngineSong, EngineStatus, EngineTrackParams, PlayedEvent, Quantize, ToEngine, FromEngine } from '../protocol'
+import type { EngineAutomation, EngineClip, EngineMaster, EngineSong, EngineStatus, EngineTrackParams, PlayedEvent, Quantize, ToEngine, FromEngine } from '../protocol'
 import { synthesizeFactorySample, type SampleData } from './samples'
 
 const TAU = Math.PI * 2
@@ -95,6 +95,24 @@ class Rng {
   next() { let x = this.s; x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; this.s = x; return x / 4294967296 }
 }
 
+/** The longest stretch rendered with one set of automated values, in samples. */
+const AUTOMATION_BLOCK = 128
+
+/** The value of an automation lane at a song position. */
+function automated(a: EngineAutomation, step: number) {
+  const pts = a.points
+  let lo = 0, hi = pts.length // binary search for the first point past the step
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (pts[mid].step <= step) lo = mid + 1; else hi = mid }
+  let v: number
+  if (lo === 0) v = pts[0].value
+  else if (lo === pts.length) v = pts[lo - 1].value
+  else { const p = pts[lo - 1], q = pts[lo]; v = p.value + ((q.value - p.value) * (step - p.step)) / (q.step - p.step) }
+  if (a.curve === 'exp') v = a.mul * Math.pow(2, v)
+  else if (a.curve === 'fader') { const f = Math.min(1, Math.max(0, v + a.add)) / 0.8; v = a.mul * f * f }
+  else v += a.add
+  return Math.min(a.max, Math.max(a.min, v))
+}
+
 // ---------------------------------------------------------------------------------------------
 // Voices
 
@@ -161,6 +179,7 @@ interface QueuedEvent {
 class TrackState {
   id: string
   params: EngineTrackParams
+  fixed: EngineTrackParams // the values to return to when automation is not playing
   synth: SynthParams | null = null
   pads: DrumPad[] | null = null
   clips = new Map<string, ClipIndex>()
@@ -184,6 +203,7 @@ class TrackState {
   constructor(p: EngineTrackParams, max: number, seed: number) {
     this.id = p.id
     this.params = p
+    this.fixed = p
     this.bufL = new Float32Array(max)
     this.bufR = new Float32Array(max)
     for (let i = 0; i < MAX_SYNTH_VOICES; i++) this.voices.push(new SynthVoice())
@@ -338,6 +358,9 @@ export class Engine {
   song: EngineSong = { bpm: 120, swing: 0, tracks: [], scenes: [], arrangement: [] }
   pendingSong: { song: EngineSong; at: Quantize } | null = null
   master: EngineMaster = { volume: 0.85, delayTime: 3, delayFeedback: 0.35, reverbSize: 0.6 }
+  fixedMaster: EngineMaster = this.master
+  hasAutomation = false
+  sMaster = -1 // smoothed master volume; negative = take the next value as it is
   samples = new Map<string, SampleData>()
   /** Sampled instruments by name: recorded root notes (sorted) and their audio. */
   instruments = new Map<string, { roots: number[]; data: SampleData[] }>()
@@ -350,6 +373,7 @@ export class Engine {
   queue: QueuedEvent[] = []
   songBlock = -1
   songEnded = false
+  countInUntil = 0
   loopSong = true
   duckEnv = 0
   // buses
@@ -364,6 +388,12 @@ export class Engine {
   monitor = false
   events: PlayedEvent[] = []
   recording = false
+  capture = false
+  // metronome
+  click = false
+  clickAt = -1 // sample offset of a click starting in this block
+  clickPos = -1 // samples into the sounding click, -1 when silent
+  clickHz = 1000
   recChunks: Float32Array[][] = []
   voicesActive = 0
   detune = new Float64Array(8)
@@ -392,7 +422,7 @@ export class Engine {
         break
       case 'params': this.applyParams(m.tracks, m.master); break
       case 'sample': this.addSample(m.id, { channels: m.channels, sampleRate: m.sampleRate }); break
-      case 'play': this.play(m.mode, m.fromBar ?? 0); break
+      case 'play': this.play(m.mode, m.fromBar ?? 0, m.countIn ?? 0); break
       case 'stop': this.stop(); break
       case 'launchScene': {
         const sc = this.song.scenes.find((s) => s.id === m.scene)
@@ -408,10 +438,12 @@ export class Engine {
         this.launch(t, m.clip, m.at)
         break
       }
-      case 'noteOn': { const ti = this.trackIndex.get(m.track); if (ti !== undefined) this.trigger(ti, m.pitch, m.vel, -1, 0); break }
-      case 'noteOff': { const ti = this.trackIndex.get(m.track); if (ti !== undefined) this.release(ti, m.pitch); break }
+      case 'noteOn': { const ti = this.trackIndex.get(m.track); if (ti !== undefined) { this.trigger(ti, m.pitch, m.vel, -1, 0); this.reportInput(ti, true, m.pitch, m.vel) } break }
+      case 'noteOff': { const ti = this.trackIndex.get(m.track); if (ti !== undefined) { this.release(ti, m.pitch); this.reportInput(ti, false, m.pitch, 0) } break }
       case 'preview': { const ti = this.trackIndex.get(m.track); if (ti !== undefined) this.trigger(ti, m.pitch, m.vel, Math.round(m.len * this.samplesPerStep), 0); break }
       case 'monitor': this.monitor = m.events; break
+      case 'capture': this.capture = m.on; break
+      case 'click': this.click = m.on; break
       case 'record':
         if (m.on) { this.recording = true; this.recChunks = [] }
         else if (this.recording) {
@@ -425,6 +457,17 @@ export class Engine {
         }
         break
     }
+  }
+
+  /** Tell the control side exactly when a hand-played note landed, so it can be written into a clip. */
+  reportInput(ti: number, on: boolean, pitch: number, vel: number) {
+    if (!this.capture || !this.playing) return
+    const t = this.tracks[ti]
+    const queued = t.queued !== undefined
+    this.post({
+      type: 'input', on, track: t.id, pitch, vel, step: this.stepPos,
+      clip: t.playing, clipStart: t.clipStart, next: queued ? t.queued! : null, nextStart: queued ? t.queuedAt : null,
+    })
   }
 
   applySong(song: EngineSong) {
@@ -444,7 +487,9 @@ export class Engine {
   }
 
   applyParams(params: EngineTrackParams[], master: EngineMaster) {
-    this.master = master
+    this.fixedMaster = master
+    this.master = master.automation ? { ...master } : master
+    this.hasAutomation = !!master.automation || params.some((p) => p.automation)
     const next: TrackState[] = []
     const idx = new Map<string, number>()
     params.forEach((p, i) => {
@@ -453,8 +498,10 @@ export class Engine {
         t = new TrackState(p, this.maxBlock, i * 977 + 13)
         t.sVol = p.volume
       }
-      t.params = p
-      t.synth = p.synth ?? null
+      t.fixed = p
+      // automation writes into copies, so the fixed values stay intact
+      t.params = p.automation ? { ...p, synth: p.synth && { ...p.synth } } : p
+      t.synth = t.params.synth ?? null
       t.pads = p.pads ?? null
       if ((t.synth?.chorus ?? 0) > 0 && !t.chorus) t.chorus = new Chorus(this.sr)
       if (t.pads) for (const pad of t.pads) this.ensureSample(pad.sample)
@@ -463,8 +510,33 @@ export class Engine {
     })
     this.tracks = next
     this.trackIndex = idx
+    this.applyAutomation()
     // clips may have arrived before the track existed
     this.applySong(this.song)
+  }
+
+  /** Set automated parameters for the current song position, or their fixed values outside song playback. */
+  applyAutomation() {
+    if (!this.hasAutomation) return
+    let step = -1
+    if (this.playing && this.mode === 'song') {
+      let total = 0
+      for (const b of this.song.arrangement) total += b.bars * 16
+      const pos = Math.max(0, this.stepPos) // negative while counting in
+      step = total > 0 && this.loopSong ? pos % total : pos
+    }
+    for (const t of this.tracks) {
+      const lanes = t.fixed.automation
+      if (!lanes) continue
+      for (const a of lanes) {
+        if (a.param === 'cutoff' || a.param === 'resonance') {
+          if (t.synth) t.synth[a.param] = step < 0 ? t.fixed.synth![a.param] : automated(a, step)
+        } else if (a.param !== 'delayFeedback' && a.param !== 'reverbSize') t.params[a.param] = step < 0 ? t.fixed[a.param] : automated(a, step)
+      }
+    }
+    if (this.fixedMaster.automation) for (const a of this.fixedMaster.automation) {
+      if (a.param === 'volume' || a.param === 'delayFeedback' || a.param === 'reverbSize') this.master[a.param] = step < 0 ? this.fixedMaster[a.param] : automated(a, step)
+    }
   }
 
   addSample(id: string, d: SampleData) {
@@ -507,7 +579,8 @@ export class Engine {
     if (s) this.samples.set(id, s)
   }
 
-  play(mode: 'live' | 'song', fromBar: number) {
+  play(mode: 'live' | 'song', fromBar: number, countIn = 0) {
+    const silent = !this.playing && this.voicesActive === 0
     this.mode = mode
     this.playing = true
     this.songEnded = false
@@ -535,6 +608,15 @@ export class Engine {
         acc = end
       }
     }
+    if (this.hasAutomation) {
+      this.applyAutomation()
+      // from silence, start right at the automated levels instead of gliding to them
+      if (silent) { for (const t of this.tracks) t.sVol = t.params.volume; this.sMaster = -1 }
+    }
+    // count in: run the clock up to the start, with only the click sounding
+    this.stepPos -= countIn * 16
+    this.nextStep -= countIn * 16
+    this.countInUntil = this.nextStep + countIn * 16
   }
 
   stop() {
@@ -561,6 +643,12 @@ export class Engine {
   /** Handle quantized actions and trigger the notes of one 16th step. */
   scheduleStep(s: number) {
     const sps = this.samplesPerStep
+    const countingIn = s < this.countInUntil
+    if ((this.click || countingIn) && s % 4 === 0) {
+      this.clickAt = Math.max(0, Math.floor((s - this.stepPos) * sps))
+      this.clickHz = s % 16 === 0 ? 1600 : 1050
+    }
+    if (countingIn) return
     if (this.pendingSong) {
       const q = this.pendingSong.at === 'bar' ? 16 : this.pendingSong.at === 'beat' ? 4 : 1
       if (s % q === 0) { this.applySong(this.pendingSong.song); this.pendingSong = null }
@@ -827,8 +915,10 @@ export class Engine {
 
   // -------------------------------------------------------------------------- render
   process(outL: Float32Array, outR: Float32Array, frames: number) {
-    for (let off = 0; off < frames; off += this.maxBlock) {
-      const n = Math.min(this.maxBlock, frames - off)
+    const block = this.hasAutomation ? Math.min(AUTOMATION_BLOCK, this.maxBlock) : this.maxBlock
+    for (let off = 0; off < frames; off += block) {
+      const n = Math.min(block, frames - off)
+      this.applyAutomation()
       this.processBlock(outL.subarray(off, off + n), outR.subarray(off, off + n), n)
     }
   }
@@ -919,11 +1009,14 @@ export class Engine {
     this.delay.process(dl, dr, mixL, mixR, n, this.master.delayTime * sps, this.master.delayFeedback)
     this.reverb.process(rl, rr, mixL, mixR, n, this.master.reverbSize)
     // master: glue compression, limiter, volume
-    const mv = this.master.volume
+    let mv = this.sMaster < 0 ? this.master.volume : this.sMaster
+    const mvStep = (this.master.volume - mv) / n
+    this.sMaster = this.master.volume
     const att = Math.exp(-1 / (0.003 * this.sr)), rel = Math.exp(-1 / (0.15 * this.sr))
     const latt = Math.exp(-1 / (0.0008 * this.sr)), lrel = Math.exp(-1 / (0.12 * this.sr))
     let mp = this.masterPeak
     for (let i = 0; i < n; i++) {
+      mv += mvStep
       let l = mixL[i] * mv, r = mixR[i] * mv
       const lvl = Math.max(Math.abs(l), Math.abs(r))
       this.compEnv = lvl > this.compEnv ? lvl + (this.compEnv - lvl) * att : lvl + (this.compEnv - lvl) * rel
@@ -942,8 +1035,23 @@ export class Engine {
     }
     this.masterPeak = mp
     if (this.recording) this.recChunks.push([outL.slice(0, n), outR.slice(0, n)])
+    if (this.clickAt >= 0 || this.clickPos >= 0) this.renderClick(outL, outR, n)
     this.sampleTime = blockEnd
     if (this.playing) this.stepPos += n / sps
+  }
+
+  /** The metronome, added after the recording tap so it never ends up in a WAV. */
+  renderClick(outL: Float32Array, outR: Float32Array, n: number) {
+    const len = Math.round(this.sr * 0.04)
+    for (let i = 0; i < n; i++) {
+      if (i === this.clickAt) this.clickPos = 0
+      if (this.clickPos < 0) continue
+      const x = 0.3 * Math.sin((TAU * this.clickHz * this.clickPos) / this.sr) * Math.exp((-6 * this.clickPos) / len)
+      outL[i] = Math.max(-1, Math.min(1, outL[i] + x))
+      outR[i] = Math.max(-1, Math.min(1, outR[i] + x))
+      if (++this.clickPos >= len) this.clickPos = -1
+    }
+    this.clickAt = -1
   }
 
   status(load: number): EngineStatus {

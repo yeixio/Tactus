@@ -4,10 +4,11 @@ import { PAD_NAMES, drumKit, synthPreset } from '../model/presets'
 import { keyName, noteName } from '../model/theory'
 import type { Clip, Project, SynthParams, Track } from '../model/types'
 import { SMART_CONTROLS } from '../model/types'
+import { autoDef, printPosition } from '../model/automation'
 import { defaultMix } from '../model/project'
 import { MIX_KEYS, type SourceFile } from './build'
 
-const KEYWORDS = new Set(['track', 'clip', 'scene', 'arrange', 'tempo', 'key', 'swing', 'master', 'pad', 'synth', 'drums', 'bars', 'bar', 'steps', 'beats'])
+const KEYWORDS = new Set(['track', 'clip', 'scene', 'arrange', 'automate', 'tempo', 'key', 'swing', 'master', 'pad', 'synth', 'drums', 'bars', 'bar', 'steps', 'beats'])
 
 export function q(name: string): string {
   return /^[A-Za-z_][\w-]*$/.test(name) && !KEYWORDS.has(name) ? name : `"${name.replace(/"/g, "'")}"`
@@ -57,6 +58,13 @@ export function printSong(p: Project): string {
     }
     L.push('}')
   }
+  const lanes = p.automation.flatMap((l) => {
+    const t = p.tracks.find((x) => x.id === l.track)
+    const d = autoDef(l.track, l.param)
+    if (!d || (!t && l.track !== 'master')) return []
+    return [`automate ${t ? q(t.name) : 'master'} ${d.word} "${l.points.map((x) => `${printPosition(x.step)} ${fmt(x.value)}`).join(', ')}"`]
+  })
+  if (lanes.length) L.push('', ...lanes)
   return L.join('\n') + '\n'
 }
 

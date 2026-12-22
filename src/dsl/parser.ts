@@ -6,11 +6,13 @@ export interface PClip { name: string; length: number; gen?: string; genTok?: To
 export interface PPad { pad: string; params: PParam[]; tok: Tok }
 export interface PTrack { name: string; kind: string; preset: string; params: PParam[]; pads: PPad[]; clips: PClip[]; tok: Tok; file: string }
 export interface PScene { name: string; slots: { track: string; clip: string; tok: Tok }[]; tok: Tok }
+export interface PAutomate { track: string; master: boolean; param: string; points: string; tok: Tok; pointsTok: Tok }
 export interface PSong {
   settings: PParam[] // tempo, key, swing, guardrails
   master: PParam[]
   tracks: PTrack[]
   scenes: PScene[]
+  automation: PAutomate[]
   arrange?: { scene: string; bars: number; tok: Tok }[]
   arrangeTok?: Tok
 }
@@ -72,7 +74,7 @@ class Parser {
   }
 
   song(): PSong {
-    const s: PSong = { settings: [], master: [], tracks: [], scenes: [] }
+    const s: PSong = { settings: [], master: [], tracks: [], scenes: [], automation: [] }
     this.skipNl()
     while (!this.at('eof')) {
       const start = this.i
@@ -90,7 +92,7 @@ class Parser {
 
   statement(s: PSong) {
     const t = this.peek()
-    if (t.kind !== 'ident') throw new ParseError(`Expected a statement such as tempo, key, track, scene or arrange; found "${t.text}"`, t)
+    if (t.kind !== 'ident') throw new ParseError(`Expected a statement such as tempo, key, track, scene, arrange or automate; found "${t.text}"`, t)
     switch (t.text) {
       case 'tempo': case 'bpm': case 'swing': {
         this.next()
@@ -125,8 +127,9 @@ class Parser {
       case 'track': return this.track(s)
       case 'scene': return this.scene(s)
       case 'arrange': return this.arrange(s)
+      case 'automate': return this.automate(s)
     }
-    throw new ParseError(`Unknown statement "${t.text}". Use tempo, key, swing, master, track, scene or arrange.`, t)
+    throw new ParseError(`Unknown statement "${t.text}". Use tempo, key, swing, master, track, scene, arrange or automate.`, t)
   }
 
   track(s: PSong) {
@@ -234,6 +237,17 @@ class Parser {
     this.next()
   }
 
+  /** automate Bass tone "1 -0.8, 5 0" */
+  automate(s: PSong) {
+    this.next()
+    const tok = this.peek()
+    const track = this.name('a track name or master')
+    const param = this.expect('ident', undefined, 'a setting to automate, like tone or volume')
+    const pts = this.expect('string', undefined, 'points in quotes, like "1 -0.8, 5 0"')
+    s.automation.push({ track, master: tok.kind === 'ident' && tok.text === 'master', param: param.text, points: unq(pts), tok, pointsTok: pts })
+    this.endOfStatement()
+  }
+
   arrange(s: PSong) {
     s.arrangeTok = this.next()
     s.arrange = []
@@ -262,7 +276,7 @@ export function parseFile(file: string, src: string): ParsedFile {
     toks = lex(src)
   } catch (e) {
     if (e instanceof ParseError) {
-      return { file, song: { settings: [], master: [], tracks: [], scenes: [] }, diagnostics: [{ file, line: e.tok.line, col: e.tok.col, from: e.tok.offset, to: e.tok.end + 1, message: e.message, severity: 'error' }] }
+      return { file, song: { settings: [], master: [], tracks: [], scenes: [], automation: [] }, diagnostics: [{ file, line: e.tok.line, col: e.tok.col, from: e.tok.offset, to: e.tok.end + 1, message: e.message, severity: 'error' }] }
     }
     throw e
   }
