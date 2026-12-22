@@ -15,6 +15,8 @@ All notable changes to Tactus are listed here. The format follows [Keep a Change
 - Record what you play into a clip: press **Record** in the clip editor (or R) and play the pads, the computer keyboard or a MIDI keyboard. Notes land on the nearest 16th in the clip as it loops, on top of what is there, and one undo removes the whole take. Recording from a stop counts in one bar.
 - A metronome click while recording notes.
 - Automation lanes: draw filter sweeps, fades and other mix moves under any track in the Timeline, or press **Record automation** and move the knobs while the song plays. Lanes are saved in the song, play in exports, and can be written in code with `automate`.
+- Share a song as a link that plays it in a web browser, with its notes, scenes and code. The song travels inside the link, or the link can point at a public GitHub repository. See [sharing](docs/sharing.md) (#33).
+- Open link on the home screen opens a song someone shared with you.
 
 ### Changed
 

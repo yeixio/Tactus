@@ -104,6 +104,12 @@ input.numdrag { cursor: text; }
 .modal-back { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; z-index: 60; }
 .modal { background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; padding: 18px 20px; width: 440px; display: flex; flex-direction: column; gap: 10px; }
 .modal h3 { margin: 0 0 4px; }
+.modal.share { width: 520px; }
+.modal.share p { margin: 0; }
+.modal.share .banner { margin: 0; }
+.modal.share .section-title { margin: 6px 0 -4px; }
+.wrap-tight { flex-wrap: wrap; }
+.open-link { width: 100%; max-width: 460px; }
 .field { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; }
 .field > span { color: var(--muted); }
 .progress { height: 6px; background: #0f1013; border-radius: 3px; overflow: hidden; }
