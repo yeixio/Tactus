@@ -105,9 +105,10 @@ export async function recentProjects() {
   return desktop ? desktop.recent() : []
 }
 
-export async function exportAudio(name: string, wav: ArrayBuffer, projectPath: string | null): Promise<string | null> {
-  if (desktop) return desktop.exportAudio(name, wav, projectPath ?? undefined)
-  download(new Blob([wav], { type: 'audio/wav' }), name)
+/** Save an exported file (.wav or .mid, by the name's extension) where the user picks. Null if cancelled. */
+export async function exportAudio(name: string, data: ArrayBuffer, projectPath: string | null): Promise<string | null> {
+  if (desktop) return desktop.exportAudio(name, data, projectPath ?? undefined)
+  download(new Blob([data], { type: name.endsWith('.mid') ? 'audio/midi' : 'audio/wav' }), name)
   return name
 }
 

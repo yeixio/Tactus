@@ -16,6 +16,7 @@ import { Lab } from './Lab'
 import { Perform } from './Perform'
 import { ExportDialog } from './Export'
 import { ShareDialog } from './Share'
+import { MidiImportDialog } from './MidiImport'
 
 const TABS: { id: Workspace; label: string; key: string }[] = [
   { id: 'home', label: 'Home', key: '' },
@@ -59,6 +60,7 @@ export function App() {
       <StatusBar />
       <Tips />
       {sharing && <ShareDialog onClose={() => setSharing(false)} />}
+      <MidiImportDialog />
       {exporting && <ExportDialog onClose={() => setExporting(false)} />}
     </div>
   )

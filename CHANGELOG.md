@@ -17,6 +17,8 @@ All notable changes to Tactus are listed here. The format follows [Keep a Change
 - Automation lanes: draw filter sweeps, fades and other mix moves under any track in the Timeline, or press **Record automation** and move the knobs while the song plays. Lanes are saved in the song, play in exports, and can be written in code with `automate`.
 - Share a song as a link that plays it in a web browser, with its notes, scenes and code. The song travels inside the link, or the link can point at a public GitHub repository. See [sharing](docs/sharing.md) (#33).
 - Open link on the home screen opens a song someone shared with you.
+- MIDI export: the whole song, a scene or a single clip as a `.mid` file for any DAW, with track names, tempo, swing and scene markers (#16).
+- MIDI import: open a `.mid` file as a new song or add it to the current one, from the Home screen, the Add track menu or by dropping it on the window (#15).
 
 ### Changed
 

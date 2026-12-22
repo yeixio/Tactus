@@ -153,10 +153,11 @@ app.whenReady().then(() => {
   })
   ipcMain.handle('audio:export', async (e, name: string, data: ArrayBuffer, dir?: string) => {
     const win = BrowserWindow.fromWebContents(e.sender)
+    const midi = name.endsWith('.mid')
     const r = await dialog.showSaveDialog(win!, {
-      title: 'Export audio',
+      title: midi ? 'Export MIDI' : 'Export audio',
       defaultPath: path.join(dir ? path.join(dir, 'exports') : app.getPath('music'), name),
-      filters: [{ name: 'WAV audio', extensions: ['wav'] }],
+      filters: [midi ? { name: 'MIDI file', extensions: ['mid'] } : { name: 'WAV audio', extensions: ['wav'] }],
     })
     if (r.canceled || !r.filePath) return null
     await fs.writeFile(r.filePath, Buffer.from(data))
