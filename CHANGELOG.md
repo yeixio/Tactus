@@ -12,6 +12,8 @@ All notable changes to Tactus are listed here. The format follows [Keep a Change
 - Recorded sounds: five drum kits (`studio`, `house`, `boom-bap`, `electro`, `trap`) and a sampled grand piano with `grand-piano`, `soft-piano` and `lofi-piano` presets. All public domain or CC0.
 - A stereo chorus on the synth (the Chorus knob), used by the keys and pad presets.
 - Record your own sounds with the microphone: press **Rec** on a drum pad, or pick the `sampler` preset (or set oscillator 1 to *your sound*) and record a note to play across the keyboard. Takes are trimmed, normalized and pitch-detected automatically, and saved with the project (#50).
+- Record what you play into a clip: press **Record** in the clip editor (or R) and play the pads, the computer keyboard or a MIDI keyboard. Notes land on the nearest 16th in the clip as it loops, on top of what is there, and one undo removes the whole take. Recording from a stop counts in one bar.
+- A metronome click while recording notes.
 
 ### Changed
 

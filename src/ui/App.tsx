@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp, useEngine, type Workspace } from '../state/store'
 import { audio } from '../audio/bridge'
 import { initMidi } from '../audio/midi'
+import { onNotesRecorded, toggleNoteRecording } from '../audio/noteRecorder'
 import { saveDraft, saveProject, exportAudio, isMac } from '../platform'
 import { NOTE_NAMES, keyName } from '../model/theory'
 import { SCALES, type ScaleName } from '../model/types'
@@ -34,6 +35,9 @@ export function App() {
     const start = () => audio.ensure()
     window.addEventListener('pointerdown', start, { once: true })
     window.addEventListener('keydown', start, { once: true })
+    onNotesRecorded((n) => {
+      if (n) useApp.getState().tip({ id: 'notes-recorded', text: `Recorded ${n} ${n === 1 ? 'note' : 'notes'} into the clip. Undo removes the whole take.` })
+    })
     audio.onRecorded = async (wav) => {
       const p = useApp.getState().project
       await exportAudio(`${p.name} - performance ${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.wav`, wav, useApp.getState().projectPath)
@@ -63,13 +67,14 @@ function TopBar({ onExport }: { onExport: () => void }) {
   const canRedo = useApp((s) => s.future.length > 0)
   const status = useEngine((s) => s.status)
   const recording = useEngine((s) => s.recording)
+  const recordingNotes = useEngine((s) => s.recordingNotes)
   const dirty = useApp((s) => s.dirty)
   const savedAt = useApp((s) => s.savedAt)
   const path = useApp((s) => s.projectPath)
   const st = useApp.getState()
   const playing = !!status?.playing
   const step = status?.step ?? 0
-  const pos = `${Math.floor(step / 16) + 1}.${Math.floor((step % 16) / 4) + 1}.${Math.floor(step % 4) + 1}`
+  const pos = step < 0 ? `in ${Math.ceil(-step / 4)}` : `${Math.floor(step / 16) + 1}.${Math.floor((step % 16) / 4) + 1}.${Math.floor(step % 4) + 1}`
   const [editName, setEditName] = useState(false)
   return (
     <header className="topbar">
@@ -84,6 +89,7 @@ function TopBar({ onExport }: { onExport: () => void }) {
         <button className={`tbtn ${playing && status?.mode === 'live' ? 'on' : ''}`} title="Play the session: clips and scenes (Space)" onClick={() => audio.play('live')}><Icon name="play" /></button>
         <button className={`tbtn ${playing && status?.mode === 'song' ? 'on' : ''}`} title="Play the arranged song from the start" onClick={() => audio.play('song')}><Icon name="song" /></button>
         <button className="tbtn" title="Stop (Space)" onClick={() => audio.stop()}><Icon name="stop" /></button>
+        {ws !== 'home' && ws !== 'studio' && <button className={`tbtn rec ${recordingNotes ? 'on' : ''}`} title={recordingNotes ? 'Stop recording notes (R)' : 'Record what you play into the selected clip (R)'} onClick={toggleNoteRecording}><Icon name="keys" /></button>}
         <button className={`tbtn rec ${recording ? 'on' : ''}`} title={recording ? 'Stop recording and save a WAV' : 'Record what you hear to a WAV'} onClick={() => audio.record(!recording)}><Icon name="rec" /></button>
         <div className="pos mono">{pos}</div>
         <div className="tfield"><span>BPM</span><NumberDrag value={p.bpm} min={40} max={240} onChange={(v) => st.update((d) => { d.bpm = v }, { key: 'bpm', at: 'beat' })} width={42} /></div>
@@ -208,6 +214,7 @@ function useGlobalKeys() {
         if (useEngine.getState().status?.playing) audio.stop(); else audio.play('live')
         return
       }
+      if (e.key.toLowerCase() === 'r' && !e.repeat && st.workspace !== 'home') { toggleNoteRecording(); return }
       if (/^[1-9]$/.test(e.key) && (st.workspace === 'perform' || st.workspace === 'studio')) {
         const sc = st.project.scenes[Number(e.key) - 1]
         if (sc) audio.launchScene(sc.id, st.quantize)
@@ -220,7 +227,7 @@ function useGlobalKeys() {
       if (k in KEYMAP && (st.workspace === 'lab' || st.workspace === 'studio' || st.workspace === 'perform') && st.selectedTrack) {
         const t = st.project.tracks.find((x) => x.id === st.selectedTrack)
         if (!t) return
-        if (t.kind === 'drums') { audio.preview(t.id, KEYMAP[k] % 8, 0.9, 1); return }
+        if (t.kind === 'drums') { audio.noteOn(t.id, KEYMAP[k] % 8, 0.9); return }
         const pitch = (octave.current + 1) * 12 + KEYMAP[k]
         down.set(k, { track: t.id, pitch })
         audio.noteOn(t.id, pitch, 0.85)

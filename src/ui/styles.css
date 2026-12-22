@@ -75,12 +75,17 @@ input.proj-name { width: 200px; }
 .tbtn.on { background: var(--ok); color: #0e1f19; border-color: var(--ok); }
 .tbtn.rec { color: var(--bad); }
 .tbtn.rec.on { background: var(--bad); color: #fff; border-color: var(--bad); animation: pulse 1s infinite; }
+.note-rec { color: var(--bad); }
+.note-rec.on { background: var(--bad); color: #fff; border-color: var(--bad); animation: pulse 1s infinite; }
+.ghost.click { color: var(--muted); }
+.ghost.click.on { color: var(--accent2); }
 @keyframes pulse { 50% { opacity: 0.6; } }
 .pos { background: #0f1013; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; min-width: 64px; text-align: center; color: var(--accent2); }
 .tfield { display: flex; align-items: center; gap: 4px; }
 .tfield select { font-size: 12px; padding: 2px 3px; max-width: 96px; }
 .safe { white-space: nowrap; }
-@media (max-width: 1360px) { .tfield > span { display: none; } .tabs button { padding: 4px 8px; } }
+@media (max-width: 1500px) { .topbar .tfield > span { display: none; } .tabs button { padding: 4px 8px; } }
+@media (max-width: 1360px) { .topbar { gap: 5px; } .transport { gap: 4px; margin-left: 2px; } .tfield select { max-width: 72px; } }
 .tfield > span { font-size: 10px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.06em; }
 .numdrag { display: inline-block; background: #0f1013; border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; text-align: center; cursor: ns-resize; font-family: var(--mono); font-size: 12px; }
 input.numdrag { cursor: text; }

@@ -160,6 +160,10 @@ interface EngineState {
   midiInputs: string[]
   lastMidi: string | null
   recording: boolean
+  /** Notes played by hand are being written into the playing clip. */
+  recordingNotes: boolean
+  /** Metronome while recording notes. */
+  click: boolean
 }
 
 export const useEngine = create<EngineState>(() => ({
@@ -172,6 +176,8 @@ export const useEngine = create<EngineState>(() => ({
   midiInputs: [],
   lastMidi: null,
   recording: false,
+  recordingNotes: false,
+  click: true,
 }))
 
 export const currentTrack = (s: { project: Project; selectedTrack: string | null }) => s.project.tracks.find((t) => t.id === s.selectedTrack) ?? null
