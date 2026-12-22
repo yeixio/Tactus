@@ -13,6 +13,7 @@ import { CodeWorkspace } from './Code'
 import { Lab } from './Lab'
 import { Perform } from './Perform'
 import { ExportDialog } from './Export'
+import { MidiImportDialog } from './MidiImport'
 
 const TABS: { id: Workspace; label: string; key: string }[] = [
   { id: 'home', label: 'Home', key: '' },
@@ -51,6 +52,7 @@ export function App() {
       </main>
       <StatusBar />
       <Tips />
+      <MidiImportDialog />
       {exporting && <ExportDialog onClose={() => setExporting(false)} />}
     </div>
   )

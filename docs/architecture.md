@@ -9,13 +9,15 @@ flowchart LR
   IR -- "compiled song + parameters<br/>(message protocol)" --> ENG["Audio engine<br/>(AudioWorklet thread)"]
   MIDI["MIDI controllers"] --> UI
   IR --> EXP["Offline render<br/>(WAV export)"]
+  IR <--> MID["MIDI files<br/>(midifile.ts)"]
 ```
 
 ## Source layout
 
 ```
 src/model/     the canonical song (types.ts), presets, music theory, generators,
-               smart-control mappings and macros (sound.ts), templates (project.ts)
+               smart-control mappings and macros (sound.ts), templates (project.ts),
+               MIDI file export and import (midifile.ts)
 src/dsl/       the music language: lexer, parser, builder (code -> song), printer (song -> code)
 src/engine/    the audio engine core (pure TypeScript), its message protocol, the
                AudioWorklet wrapper, and offline rendering for export
@@ -33,6 +35,12 @@ tests/         vitest tests for the engine, language, generators and projects
 - **Studio, Lab and Perform** change the project through actions in the store.
 - **Code** prints the project as text with [`print.ts`](../src/dsl/print.ts) and parses text back into it with [`parser.ts`](../src/dsl/parser.ts) and [`build.ts`](../src/dsl/build.ts). Tracks and clips are matched by name, so their ids stay the same and the music doesn't restart when you run code.
 - **Smart controls and macros** never change the stored synth settings. [`sound.ts`](../src/model/sound.ts) resolves them on top of the base sound each time parameters are sent to the engine, so turning Warmth back to its starting value gives you exactly the sound you started with.
+
+## MIDI files
+
+[`midifile.ts`](../src/model/midifile.ts) writes and reads Standard MIDI Files. Export writes type 1: a tempo track with the scene names as markers, then one track per Tactus track, with drums on channel 10 as General MIDI notes. Import reads type 0 and 1. It makes a track per part, picks the closest preset from the General MIDI program or the track name, snaps notes to the 16th grid (and recognizes swing), cuts the song into sections at the markers or every 8 bars, and reuses clips and scenes that repeat. A song exported from Tactus comes back with the same notes, tempo and swing.
+
+Clips have a 16th-note grid and songs have one tempo in 4/4, so triplets move to the nearest 16th, a changing tempo becomes the one that lasts longest, and other time signatures keep their notes but not their bar lines. The import dialog says when any of this happened. Sustain pedal, pitch bend and controller moves are ignored.
 
 ## The engine
 

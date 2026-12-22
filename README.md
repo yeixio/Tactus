@@ -57,7 +57,8 @@ DAWs treat music as audio and MIDI to arrange. Live-coding tools treat it as tex
 - **Inspiration engine.** Generate drums, basslines, chords, arpeggios, melodies and variations. Each one is a reproducible code expression like `arp("Am F C G", up, 7)`, and your original clip is always kept.
 - **MIDI.** Keyboards play the selected track, and MIDI learn maps knobs, faders, pads, scenes and clips. Mappings save with the project.
 - **Projects are folders.** `project.json` plus readable `.tac` sources, ready for git. Autosave and undo/redo are built in.
-- **Export.** WAV at 16 or 24-bit and 44.1 or 48 kHz, as the whole song or a scene loop, rendered offline by the same engine you hear.
+- **Export.** WAV at 16 or 24-bit and 44.1 or 48 kHz, as the whole song or a scene loop, rendered offline by the same engine you hear. MIDI files of the song, a scene or a clip, to finish it in Ableton Live, Logic or any other DAW.
+- **Import.** Open a `.mid` file as a new song or add it to the one you have. Its parts become tracks with clips, scenes and a timeline.
 
 ## Quick start
 
@@ -111,6 +112,7 @@ flowchart LR
   IR -- "compiled song + parameters<br/>(message protocol)" --> ENG["Audio engine<br/>(AudioWorklet thread)"]
   MIDI["MIDI controllers"] --> UI
   IR --> EXP["Offline render<br/>(WAV export)"]
+  IR <--> MID["MIDI files"]
 ```
 
 The engine core is plain TypeScript with no browser dependencies, so the same code runs on the real-time audio thread, in the export worker and in the tests. It sits behind a small [message protocol](src/engine/protocol.ts), so a native engine (for example JUCE) can replace it later. The [architecture notes](docs/architecture.md) have more detail.

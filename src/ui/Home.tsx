@@ -6,6 +6,7 @@ import { loadDraft, openProject, openRecent, recentProjects, isDesktop } from '.
 import type { Project } from '../model/types'
 import { APP_NAME } from '../brand'
 import { Icon, StyleIcon } from './controls'
+import { pickMidi } from './MidiImport'
 
 export function Home() {
   const [mood, setMood] = useState('none')
@@ -77,6 +78,7 @@ export function Home() {
             </button>
           ))}
           <button className="ghost" onClick={async () => { try { const l = await openProject(); if (l) load(l.project, l.path) } catch (e) { setError(String((e as Error).message ?? e)) } }}>Open project…</button>
+          <button className="ghost" onClick={pickMidi} title="You can also drop a .mid file anywhere in the window">Import MIDI file…</button>
           {!isDesktop && <div className="muted small">Running in a browser: projects save as downloads and your last session is kept in this browser.</div>}
           {error && <div className="banner bad">{error}</div>}
         </div>

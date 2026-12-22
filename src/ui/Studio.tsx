@@ -8,6 +8,7 @@ import type { Clip, Project, Track } from '../model/types'
 import { Fader, Icon, Knob, Meter, NumberDrag, Seg } from './controls'
 import { ClipThumb, PianoRoll, StepSequencer } from './editors'
 import * as A from './actions'
+import { pickMidi } from './MidiImport'
 import { describeTarget } from '../audio/midi'
 
 type View = 'clips' | 'timeline' | 'mixer'
@@ -49,6 +50,7 @@ function AddTrackMenu() {
       <button className="primary" onClick={() => setOpen(!open)}><Icon name="plus" /> Add track</button>
       {open && (
         <div className="menu" onMouseLeave={() => setOpen(false)}>
+          <button onClick={() => { pickMidi(); setOpen(false) }}><b>Import MIDI file…</b> <span className="muted">Tracks from another app.</span></button>
           <div className="menu-title">Drums</div>
           {DRUM_KITS.map((k) => <button key={k.name} onClick={() => { A.addTrack('drums', k.name); setOpen(false) }}><b>{k.name}</b> <span className="muted">{k.description}</span></button>)}
           <div className="menu-title">Instruments</div>
