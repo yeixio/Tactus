@@ -1,3 +1,4 @@
+import { cleanAutomation } from './automation'
 import { DEFAULT_MACROS, neutralSmart } from './sound'
 import { drumKit, synthPreset } from './presets'
 import { formatGenCall, parseGenCall, runGen } from './generate'
@@ -51,6 +52,7 @@ export function emptyProject(name = 'Untitled'): Project {
     tracks: [],
     scenes: [],
     arrangement: [],
+    automation: [],
     macros: DEFAULT_MACROS(),
     master: { volume: 0.85, delayTime: 3, delayFeedback: 0.35, reverbSize: 0.6 },
     midi: [],
@@ -335,6 +337,7 @@ export function migrateProject(raw: unknown): Project {
     if (t.kind === 'synth') t.synth = { ...synthPreset(t.preset), ...(t.synth ?? {}) }
     if (t.kind === 'drums' && !t.pads) t.pads = drumKit(t.preset)
   }
+  out.automation = cleanAutomation(p.automation, out.tracks)
   return out
 }
 

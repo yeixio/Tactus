@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { useApp, useEngine } from '../state/store'
 import { audio } from '../audio/bridge'
 import { setClick, toggleNoteRecording } from '../audio/noteRecorder'
@@ -7,6 +7,7 @@ import { SMART_DEFS } from '../model/sound'
 import { songBars } from '../model/project'
 import type { Clip, Project, Track } from '../model/types'
 import { Fader, Icon, Knob, Meter, NumberDrag, Seg } from './controls'
+import { AddLane, LaneRows } from './Automation'
 import { ClipThumb, PianoRoll, StepSequencer } from './editors'
 import * as A from './actions'
 import { describeTarget } from '../audio/midi'
@@ -174,10 +175,10 @@ function Timeline({ project }: { project: Project }) {
                   </select>
                 </div>
                 <div className="tl-block-bottom">
-                  <NumberDrag value={a.bars} min={1} max={128} onChange={(v) => up((d) => { d.arrangement[i].bars = v }, { key: `bars:${i}` })} suffix=" bars" width={62} />
-                  <button className="ghost tiny" title="Move earlier" disabled={i === 0} onClick={() => up((d) => { const [x] = d.arrangement.splice(i, 1); d.arrangement.splice(i - 1, 0, x) })}>‹</button>
-                  <button className="ghost tiny" title="Move later" disabled={i === project.arrangement.length - 1} onClick={() => up((d) => { const [x] = d.arrangement.splice(i, 1); d.arrangement.splice(i + 1, 0, x) })}>›</button>
-                  <button className="ghost tiny" title="Remove section" onClick={() => up((d) => { d.arrangement.splice(i, 1) })}><Icon name="x" size={9} /></button>
+                  <NumberDrag value={a.bars} min={1} max={128} onChange={(v) => v !== a.bars && A.setSectionBars(i, v)} suffix=" bars" width={62} />
+                  <button className="ghost tiny" title="Move earlier" disabled={i === 0} onClick={() => A.moveSection(i, -1)}>‹</button>
+                  <button className="ghost tiny" title="Move later" disabled={i === project.arrangement.length - 1} onClick={() => A.moveSection(i, 1)}>›</button>
+                  <button className="ghost tiny" title="Remove section" onClick={() => A.removeSection(i)}><Icon name="x" size={9} /></button>
                 </div>
               </div>
             ))}
@@ -186,8 +187,9 @@ function Timeline({ project }: { project: Project }) {
             </div>
           </div>
           {project.tracks.map((t) => (
-            <div key={t.id} className="tl-row">
-              <div className="tl-label" style={{ ['--tc' as string]: t.color }} onClick={() => useApp.getState().select(t.id)}><span className="swatch" />{t.name}</div>
+            <Fragment key={t.id}>
+            <div className="tl-row">
+              <div className="tl-label" style={{ ['--tc' as string]: t.color }} onClick={() => useApp.getState().select(t.id)}><span className="swatch" /><span className="tl-name">{t.name}</span><div className="grow" /><AddLane track={t} /></div>
               {project.arrangement.map((a, i) => {
                 const sc = project.scenes.find((s) => s.id === a.scene)
                 const c = t.clips.find((x) => x.id === sc?.slots[t.id])
@@ -198,8 +200,14 @@ function Timeline({ project }: { project: Project }) {
                 )
               })}
             </div>
+            <LaneRows project={project} track={t} barW={BAR} />
+            </Fragment>
           ))}
-          {song && <div className="tl-playhead" style={{ left: 200 + (status!.step / 16) * BAR }} />}
+          <div className="tl-row">
+            <div className="tl-label"><span className="tl-name">Master</span><div className="grow" /><AddLane track={null} /></div>
+          </div>
+          <LaneRows project={project} track={null} barW={BAR} />
+          {song && <div className="tl-playhead" style={{ left: 200 + ((Math.max(0, status!.step) / 16) % Math.max(1, total)) * BAR }} />}
         </div>
       </div>
       {!project.arrangement.length && <div className="empty">The timeline arranges scenes into a song. Add a section to start.</div>}

@@ -1,8 +1,8 @@
 // Smart controls and performance macros: musical controls that each move several
 // underlying parameters. The mappings are data, so the Instrument Lab can show them.
 
-import type { EngineMaster, EngineSong, EngineTrackParams } from '../engine/protocol'
-import type { DrumPad, MacroParam, PerfMacro, Project, SmartName, SynthParams, Track } from './types'
+import type { EngineAutomation, EngineMaster, EngineSong, EngineTrackParams } from '../engine/protocol'
+import type { AutoParam, DrumPad, MacroParam, PerfMacro, Project, SmartName, SynthParams, Track } from './types'
 import { SMART_CONTROLS } from './types'
 
 export interface SmartMapping {
@@ -170,6 +170,17 @@ function macroOffset(macros: PerfMacro[], t: Track, param: MacroParam): number {
   return o
 }
 
+/** A lane's points with the macro and smart-control offsets that apply on top, ready for the engine. */
+function compileLanes(project: Project, owner: string, shape: (param: AutoParam) => Omit<EngineAutomation, 'param' | 'points'> | null): EngineAutomation[] | undefined {
+  const out = project.automation.flatMap((l) => {
+    const s = l.track === owner && l.points.length ? shape(l.param) : null
+    if (!s) return []
+    const points = l.points.map((p) => ({ step: p.step, value: s.curve === 'exp' ? Math.log2(p.value) : p.value }))
+    return [{ param: l.param, points, ...s }]
+  })
+  return out.length ? out : undefined
+}
+
 /** Apply smart controls, performance macros and guardrails to get playable parameters. */
 export function resolveTrack(project: Project, t: Track, anySolo: boolean): EngineTrackParams {
   const guarded = project.guardrails
@@ -190,9 +201,13 @@ export function resolveTrack(project: Project, t: Track, anySolo: boolean): Engi
   }
   w.perf.chaos += macroOffset(project.macros, t, 'chaos')
   w.perf.density += macroOffset(project.macros, t, 'density')
+  const filter = { mul: 1, add: 0 }
   if (w.synth) {
     w.synth.cutoff *= Math.pow(2, macroOffset(project.macros, t, 'cutoff') * 4)
     w.synth.resonance += macroOffset(project.macros, t, 'resonance')
+    // offsets before clamping, for automation
+    filter.mul = t.synth!.cutoff > 0 ? w.synth.cutoff / t.synth!.cutoff : 1
+    filter.add = w.synth.resonance - t.synth!.resonance
     for (const [k, r] of Object.entries(SYNTH_RANGES) as [keyof SynthParams, number[]][]) {
       const v = w.synth[k]
       if (typeof v === 'number') (w.synth as unknown as Record<string, number>)[k] = clamp(v, guarded ? r[0] : r[2], guarded ? r[1] : r[3])
@@ -204,6 +219,17 @@ export function resolveTrack(project: Project, t: Track, anySolo: boolean): Engi
   // Fader law: perceptual curve, unity at 0.8.
   const fader = clamp(w.mix.volume, 0, 1)
   const gain = audible ? Math.pow(fader / 0.8, 2) : 0
+  const range = (k: 'cutoff' | 'resonance') => { const r = SYNTH_RANGES[k]!; return guarded ? { min: r[0], max: r[1] } : { min: r[2], max: r[3] } }
+  const automation = compileLanes(project, t.id, (param) => {
+    switch (param) {
+      case 'volume': return { curve: 'fader', add: w.mix.volume - t.mix.volume, mul: audible ? 1 : 0, min: 0, max: guarded ? 1.3 : 2 }
+      case 'cutoff': return w.synth ? { curve: 'exp', add: 0, mul: filter.mul, ...range('cutoff') } : null
+      case 'resonance': return w.synth ? { curve: 'lin', add: filter.add, mul: 1, ...range('resonance') } : null
+      case 'pan': case 'tone': return { curve: 'lin', add: w.mix[param] - t.mix[param], mul: 1, min: -1, max: 1 }
+      case 'sendDelay': case 'sendReverb': case 'drive': case 'duck': return { curve: 'lin', add: w.mix[param] - t.mix[param], mul: 1, min: 0, max: 1 }
+      default: return null
+    }
+  })
   return {
     id: t.id,
     kind: t.kind,
@@ -219,6 +245,7 @@ export function resolveTrack(project: Project, t: Track, anySolo: boolean): Engi
     humanize: clamp(w.perf.humanize, 0, 1),
     chaos: clamp(w.perf.chaos, 0, 1),
     density: clamp(w.perf.density, 0, 1),
+    automation,
   }
 }
 
@@ -233,11 +260,21 @@ export function resolveMaster(project: Project): EngineMaster {
       if (tg.param === 'master.reverbSize') size += tg.amount * m.value
     }
   }
+  const maxFb = project.guardrails ? 0.85 : 0.97
+  const automation = compileLanes(project, 'master', (param) => {
+    switch (param) {
+      case 'volume': return { curve: 'lin', add: 0, mul: 1, min: 0, max: 1.2 }
+      case 'delayFeedback': return { curve: 'lin', add: fb - project.master.delayFeedback, mul: 1, min: 0, max: maxFb }
+      case 'reverbSize': return { curve: 'lin', add: size - project.master.reverbSize, mul: 1, min: 0, max: 1 }
+      default: return null
+    }
+  })
   return {
     volume: clamp(project.master.volume, 0, 1.2),
     delayTime: project.master.delayTime,
-    delayFeedback: clamp(fb, 0, project.guardrails ? 0.85 : 0.97),
+    delayFeedback: clamp(fb, 0, maxFb),
     reverbSize: clamp(size, 0, 1),
+    automation,
   }
 }
 

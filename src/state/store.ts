@@ -2,7 +2,8 @@ import { create } from 'zustand'
 import { produce, type Draft, freeze } from 'immer'
 import type { Project } from '../model/types'
 import type { EngineStatus, PlayedEvent, Quantize } from '../engine/protocol'
-import { blankProject } from '../model/project'
+import { blankProject, songBars } from '../model/project'
+import { AutomationRecorder } from '../model/automation'
 
 export type Workspace = 'home' | 'studio' | 'code' | 'lab' | 'perform'
 
@@ -40,6 +41,8 @@ interface AppState {
   learn: boolean
   learnTarget: string | null
   tips: Tip[]
+  /** Knob moves are written into automation lanes while the song plays. */
+  recordAutomation: boolean
   codeJump: { clip?: string; file?: string; line?: number } | null
   update: (recipe: (p: Draft<Project>) => void, opts?: UpdateOpts) => void
   setProject: (p: Project, opts?: { path?: string | null; origin?: 'code' | 'load'; keepHistory?: boolean; at?: Quantize }) => void
@@ -52,6 +55,17 @@ interface AppState {
 }
 
 const HISTORY = 200
+
+const automationRecorder = new AutomationRecorder()
+
+/** While the song plays with automation recording on, write the knob moves of an edit into its lanes. */
+function withRecordedMoves(prev: Project, next: Project): Project {
+  const st = useEngine.getState().status
+  const steps = songBars(next) * 16
+  if (!useApp.getState().recordAutomation || !st?.playing || st.mode !== 'song' || st.step < 0 || !steps) return next
+  const automation = automationRecorder.capture(prev, next, st.step % steps, Date.now())
+  return automation ? freeze({ ...next, automation }, true) : next
+}
 
 const dismissed = (() => {
   try { return new Set<string>(JSON.parse(localStorage.getItem('tips.dismissed') ?? '[]')) } catch { return new Set<string>() }
@@ -76,12 +90,14 @@ export const useApp = create<AppState>((set, get) => ({
   learn: false,
   learnTarget: null,
   tips: [],
+  recordAutomation: false,
   codeJump: null,
 
   update: (recipe, opts = {}) => {
     const s = get()
-    const next = produce(s.project, (d) => { recipe(d); d.updatedAt = new Date().toISOString() })
-    if (next === s.project) return
+    const edited = produce(s.project, (d) => { recipe(d); d.updatedAt = new Date().toISOString() })
+    if (edited === s.project) return
+    const next = withRecordedMoves(s.project, edited)
     const now = Date.now()
     const merge = opts.key && opts.key === s.lastKey && now - s.lastTime < 1200
     const recordHistory = opts.history !== false

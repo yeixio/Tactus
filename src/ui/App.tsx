@@ -8,6 +8,7 @@ import { NOTE_NAMES, keyName } from '../model/theory'
 import { SCALES, type ScaleName } from '../model/types'
 import { APP_NAME } from '../brand'
 import { Icon, NumberDrag } from './controls'
+import { AutomationButton } from './Automation'
 import { Home } from './Home'
 import { Studio } from './Studio'
 import { CodeWorkspace } from './Code'
@@ -91,6 +92,7 @@ function TopBar({ onExport }: { onExport: () => void }) {
         <button className="tbtn" title="Stop (Space)" onClick={() => audio.stop()}><Icon name="stop" /></button>
         {ws !== 'home' && ws !== 'studio' && <button className={`tbtn rec ${recordingNotes ? 'on' : ''}`} title={recordingNotes ? 'Stop recording notes (R)' : 'Record what you play into the selected clip (R)'} onClick={toggleNoteRecording}><Icon name="keys" /></button>}
         <button className={`tbtn rec ${recording ? 'on' : ''}`} title={recording ? 'Stop recording and save a WAV' : 'Record what you hear to a WAV'} onClick={() => audio.record(!recording)}><Icon name="rec" /></button>
+        <AutomationButton />
         <div className="pos mono">{pos}</div>
         <div className="tfield"><span>BPM</span><NumberDrag value={p.bpm} min={40} max={240} onChange={(v) => st.update((d) => { d.bpm = v }, { key: 'bpm', at: 'beat' })} width={42} /></div>
         <div className="tfield"><span>Key</span>

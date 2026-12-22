@@ -122,7 +122,7 @@ Tactus is at **v0.1**: the core creative loop works end to end. Next up, roughly
 
 - [ ] Audio device and buffer-size picker
 - [ ] Live looping of audio
-- [ ] Automation lanes
+- [x] Automation lanes
 - [ ] MIDI clock in and out, Ableton Link, OSC
 - [ ] More instruments: wavetable, granular and a multi-sample sampler
 - [ ] Custom instruments and effects written in code

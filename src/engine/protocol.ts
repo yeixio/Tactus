@@ -2,7 +2,7 @@
 // The engine runs on the audio thread (AudioWorklet) or offline (export worker, tests).
 // A native engine (e.g. JUCE) can implement the same protocol later.
 
-import type { DrumPad, SynthParams } from '../model/types'
+import type { AutoParam, AutomationPoint, DrumPad, SynthParams } from '../model/types'
 
 export interface EngineNote {
   step: number
@@ -15,6 +15,21 @@ export interface EngineClip {
   id: string
   length: number
   notes: EngineNote[] // sorted by step
+}
+
+/**
+ * A parameter move along the arrangement, played in song mode in place of the fixed value.
+ * Points ramp linearly. The result is clamped to min..max after the curve:
+ * lin = v + add, exp = mul * 2^v, fader = mul * (clamp01(v + add) / 0.8)^2.
+ */
+export interface EngineAutomation {
+  param: AutoParam
+  points: AutomationPoint[] // sorted by step
+  curve: 'lin' | 'exp' | 'fader'
+  add: number
+  mul: number
+  min: number
+  max: number
 }
 
 /** Resolved, ready-to-play sound parameters for one track (smart controls and macros already applied). */
@@ -33,6 +48,7 @@ export interface EngineTrackParams {
   humanize: number
   chaos: number
   density: number
+  automation?: EngineAutomation[]
 }
 
 export interface EngineMaster {
@@ -40,6 +56,7 @@ export interface EngineMaster {
   delayTime: number // 16th steps
   delayFeedback: number
   reverbSize: number
+  automation?: EngineAutomation[]
 }
 
 export interface EngineSong {
