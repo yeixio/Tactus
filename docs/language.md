@@ -125,6 +125,21 @@ arrange { Intro 4  Groove 8  Drop 16 }
 
 A scene says which clip each track plays. Tracks left out of a scene are silent in it. The arrangement plays scenes in order for a number of bars, and it is what the Timeline shows and what a whole-song export renders.
 
+## Automation
+
+```
+automate Bass tone "1 -0.8, 9 0, 17 0.5"
+automate Bass volume "1 0, 5 0.8"
+automate master volume "29 0.85, 33 0"
+```
+
+An `automate` line moves one setting along the arrangement. Each point is a position and a value, and the value ramps from one point to the next. A position is a bar, `bar.beat` or `bar.beat.sixteenth`, counted from 1 like the transport, so `5.3` is the third beat of bar 5. Two points at the same position make a jump. Before the first point and after the last one, the value holds.
+
+- **Tracks:** `volume`, `pan`, `reverb`, `delay`, `saturation`, `tone`, `duck`, and on synth tracks `cutoff` (in Hz) and `resonance`.
+- **Master:** `volume`, `feedback`, `space`.
+
+Automation plays with the arranged song and in whole-song exports. When you launch clips and scenes, the settings keep their normal values. In the Studio, automation shows as lanes in the Timeline. Moving, resizing or removing a section there takes its automation along. In code, positions always count from the start of the song.
+
 ## Known limits
 
 - Comments are not kept when the Studio re-prints the code after a visual edit.

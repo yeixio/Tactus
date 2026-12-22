@@ -93,7 +93,7 @@ function run(quantize: Quantize, auto = false) {
 
 // ------------------------------------------------------------------------------------- language
 
-const KEYWORDS = new Set(['tempo', 'bpm', 'key', 'swing', 'master', 'track', 'clip', 'scene', 'arrange', 'pad', 'guardrails', 'bars', 'bar', 'beats', 'steps', 'notes', 'mute', 'solo', 'on', 'off'])
+const KEYWORDS = new Set(['tempo', 'bpm', 'key', 'swing', 'master', 'track', 'clip', 'scene', 'arrange', 'automate', 'pad', 'guardrails', 'bars', 'bar', 'beats', 'steps', 'notes', 'mute', 'solo', 'on', 'off'])
 const TYPES = new Set(['synth', 'drums'])
 const PARAMS = new Set([...SMART_CONTROLS, 'volume', 'pan', 'reverb', 'delay', 'saturation', 'tone', 'duck', 'color', ...Object.keys(SYNTH_PRESETS[0].params), 'tune', 'decay', 'gain', 'sample', 'echo', 'feedback', 'space'])
 
@@ -158,7 +158,7 @@ function complete(ctx: CompletionContext) {
   else if (/^key\s/.test(trimmed)) Object.keys(SCALES).forEach((s) => opts.push({ label: s, type: 'constant' }))
   else if (/=\s*\w*$/.test(line)) Object.entries(GENERATORS).forEach(([k, g]) => opts.push({ label: k, type: 'function', detail: g.signature, info: g.doc, apply: `${k}(` }))
   else {
-    ;['tempo', 'key', 'swing', 'master', 'track', 'clip', 'scene', 'arrange', 'pad'].forEach((k) => opts.push({ label: k, type: 'keyword' }))
+    ;['tempo', 'key', 'swing', 'master', 'track', 'clip', 'scene', 'arrange', 'automate', 'pad'].forEach((k) => opts.push({ label: k, type: 'keyword' }))
     SMART_CONTROLS.forEach((s) => opts.push({ label: s, type: 'property', detail: 'smart control 0..1' }))
     ;['volume', 'pan', 'reverb', 'delay', 'saturation', 'tone', 'duck'].forEach((s) => opts.push({ label: s, type: 'property', detail: 'mix' }))
     Object.keys(SYNTH_PRESETS[0].params).forEach((s) => opts.push({ label: s, type: 'property', detail: 'synth' }))
@@ -285,7 +285,7 @@ export function CodeWorkspace() {
           const src = `track "New ${n}" synth pluck {\n  clip main 1 bar {\n    "C4 . E4 . G4 . C5 . G4 . E4 . C4 ~ ~ ."\n  }\n}\n`
           useCode.setState({ files: [...cs.files, { name, source: src }], active: name, dirty: true })
         }}><Icon name="plus" size={11} /> New track file</button>
-        <div className="files-note muted small">Each track lives in its own file. song.tac holds tempo, key, scenes and the arrangement.</div>
+        <div className="files-note muted small">Each track lives in its own file. song.tac holds tempo, key, scenes, the arrangement and automation.</div>
       </aside>
       <div className="code-main">
         <div className="code-bar">

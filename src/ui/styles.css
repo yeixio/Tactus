@@ -73,6 +73,7 @@ input.proj-name { width: 200px; }
 .transport { display: flex; align-items: center; gap: 6px; margin-left: 6px; }
 .tbtn { width: 32px; height: 30px; justify-content: center; padding: 0; border-radius: 8px; }
 .tbtn.on { background: var(--ok); color: #0e1f19; border-color: var(--ok); }
+.tbtn.auto.on { background: var(--accent2); color: #2a1e00; border-color: var(--accent2); }
 .tbtn.rec { color: var(--bad); }
 .tbtn.rec.on { background: var(--bad); color: #fff; border-color: var(--bad); animation: pulse 1s infinite; }
 @keyframes pulse { 50% { opacity: 0.6; } }
@@ -114,6 +115,8 @@ input.numdrag { cursor: text; }
 .knob svg { display: block; }
 .knob-label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; display: flex; gap: 3px; align-items: center; white-space: nowrap; }
 .knob-value { font-family: var(--mono); font-size: 10.5px; color: var(--text); opacity: 0.8; }
+.auto-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent2); }
+.fader-track .auto-dot { position: absolute; top: 4px; right: 4px; }
 .midi-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ok); }
 .learnable { outline: 1px dashed #4a8; outline-offset: 2px; border-radius: 6px; cursor: pointer; }
 .learning { outline: 2px solid var(--ok) !important; animation: pulse 0.8s infinite; }
@@ -186,6 +189,20 @@ input.numdrag { cursor: text; }
 .tl-cell { flex: none; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #17181c; overflow: hidden; cursor: pointer; }
 .tl-reps { display: flex; height: 100%; }
 .tl-rep { overflow: hidden; border-right: 1px dashed #2c2f36; padding: 4px 1px; background: color-mix(in srgb, var(--tc) 8%, transparent); }
+.tl-name { overflow: hidden; text-overflow: ellipsis; }
+.tl-auto-add { width: 86px; flex: none; font-size: 11px; padding: 1px 2px; color: var(--muted); }
+.tl-lane { border-bottom: 1px solid var(--line); }
+.tl-lane .tl-label { cursor: default; padding-left: 24px; }
+.tl-lane-name { font-size: 12px; }
+.tl-lane-svg { flex: none; background: #131418; cursor: crosshair; touch-action: none; overflow: visible; }
+.tl-lane-svg .bar { stroke: #22252b; }
+.tl-lane-svg .bar.four { stroke: var(--line); }
+.tl-lane-svg .zero { stroke: var(--line2); stroke-dasharray: 3 3; }
+.tl-lane-svg .fill { fill: var(--tc); opacity: 0.12; }
+.tl-lane-svg .curve { fill: none; stroke: var(--tc); stroke-width: 1.75; }
+.tl-lane-svg .curve.empty { stroke-dasharray: 4 4; opacity: 0.6; }
+.tl-lane-svg .dot { fill: var(--tc); stroke: #131418; stroke-width: 1.5; pointer-events: none; }
+.tl-lane-svg .grab { fill: transparent; cursor: grab; }
 .tl-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); pointer-events: none; }
 .mixer { display: flex; gap: 8px; padding: 12px; overflow-x: auto; height: 100%; align-items: stretch; }
 .strip { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--tc); border-radius: var(--r); padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 132px; flex: none; }

@@ -1,10 +1,11 @@
 import { useApp } from '../state/store'
+import { cleanPoints, autoDef, moveAutomation, type SectionMove } from '../model/automation'
 import { makeClip, makeTrack, uid } from '../model/project'
 import { formatGenCall, runGen, variation, rng } from '../model/generate'
 import { progressionInKey, PROGRESSIONS } from '../model/theory'
 import { drumKit, synthPreset } from '../model/presets'
-import type { Note, Project, Track, TrackKind } from '../model/types'
-import type { Draft } from 'immer'
+import type { ArrangeBlock, AutomationPoint, AutoParam, Note, Project, Track, TrackKind } from '../model/types'
+import { current, type Draft } from 'immer'
 
 const st = () => useApp.getState()
 
@@ -32,6 +33,7 @@ export function deleteTrack(id: string) {
     d.tracks = d.tracks.filter((t) => t.id !== id)
     for (const s of d.scenes) delete s.slots[id]
     d.midi = d.midi.filter((m) => !m.target.includes(id))
+    d.automation = d.automation.filter((l) => l.track !== id)
   })
   const p = st().project
   st().select(p.tracks[0]?.id ?? null)
@@ -50,6 +52,7 @@ export function duplicateTrack(id: string) {
     const i = d.tracks.findIndex((x) => x.id === id)
     d.tracks.splice(i + 1, 0, copy as Draft<Track>)
     for (const s of d.scenes) { const c = s.slots[id]; s.slots[copy.id] = c ? idMap.get(c) ?? null : null }
+    d.automation.push(...p.automation.filter((l) => l.track === id).map((l) => ({ ...l, track: copy.id, points: l.points.map((x) => ({ ...x })) })))
   })
 }
 
@@ -225,9 +228,75 @@ export function setSlot(sceneId: string, trackId: string, clipId: string | null)
 export function deleteScene(id: string) {
   st().update((d) => {
     d.scenes = d.scenes.filter((s) => s.id !== id)
-    d.arrangement = d.arrangement.filter((a) => a.scene !== id)
+    changeSections(d, d.arrangement.map((a, from) => ({ ...a, from })).filter((a) => a.scene !== id))
     d.midi = d.midi.filter((m) => m.target !== `scene:${id}`)
   })
+}
+
+// ---------------------------------------------------------------------------------- arrangement
+
+type Section = ArrangeBlock & SectionMove
+
+/** Replace the arrangement, taking each section's automation along with it. */
+function changeSections(d: Draft<Project>, sections: Section[]) {
+  d.automation = moveAutomation(current(d).automation, d.arrangement.map((a) => a.bars), sections)
+  d.arrangement = sections.map(({ scene, bars }) => ({ scene, bars }))
+}
+
+/** Move a section by one place. */
+export function moveSection(index: number, dir: -1 | 1) {
+  st().update((d) => {
+    const s = d.arrangement.map((a, from) => ({ ...a, from }))
+    if (!s[index] || !s[index + dir]) return
+    const [x] = s.splice(index, 1)
+    s.splice(index + dir, 0, x)
+    changeSections(d, s)
+  })
+}
+
+export function removeSection(index: number) {
+  st().update((d) => changeSections(d, d.arrangement.map((a, from) => ({ ...a, from })).filter((a) => a.from !== index)))
+}
+
+/** The section length being dragged: every step works from the original, so dragging too short and back loses nothing. */
+let resizing: { index: number; origin: Project; arrangement: ArrangeBlock[]; automation: Project['automation'] } | null = null
+
+export function setSectionBars(index: number, bars: number) {
+  const p = st().project
+  if (!resizing || resizing.index !== index || resizing.arrangement !== p.arrangement || resizing.automation !== p.automation) {
+    resizing = { index, origin: p, arrangement: p.arrangement, automation: p.automation }
+  }
+  const { origin } = resizing
+  const sections = origin.arrangement.map((a, from) => ({ ...a, from, bars: from === index ? bars : a.bars }))
+  const automation = moveAutomation(origin.automation, origin.arrangement.map((a) => a.bars), sections)
+  st().update((d) => {
+    d.automation = automation as Draft<Project>['automation']
+    d.arrangement = sections.map(({ scene, bars }) => ({ scene, bars }))
+  }, { key: `bars:${index}` })
+  const now = st().project
+  resizing = { index, origin, arrangement: now.arrangement, automation: now.automation }
+}
+
+// ----------------------------------------------------------------------------------- automation
+
+/** Add an empty automation lane to a track id, or to "master". */
+export function addLane(owner: string, param: AutoParam) {
+  st().update((d) => {
+    if (!d.automation.some((l) => l.track === owner && l.param === param)) d.automation.push({ track: owner, param, points: [] })
+  })
+}
+
+export function setLane(owner: string, param: AutoParam, points: AutomationPoint[], key?: string) {
+  const def = autoDef(owner, param)
+  if (!def) return
+  st().update((d) => {
+    const l = d.automation.find((x) => x.track === owner && x.param === param)
+    if (l) l.points = cleanPoints(points, def)
+  }, { key })
+}
+
+export function removeLane(owner: string, param: AutoParam) {
+  st().update((d) => { d.automation = d.automation.filter((l) => l.track !== owner || l.param !== param) })
 }
 
 /** Capture what is playing right now as a new scene (live performance -> arrangement). */

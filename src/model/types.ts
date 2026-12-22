@@ -152,6 +152,23 @@ export interface PerfMacro {
   targets: MacroTarget[]
 }
 
+/** Parameter an automation lane can move. The last two belong to the master. */
+export type AutoParam =
+  | 'volume' | 'pan' | 'sendDelay' | 'sendReverb' | 'drive' | 'tone' | 'duck' | 'cutoff' | 'resonance'
+  | 'delayFeedback' | 'reverbSize'
+
+export interface AutomationPoint {
+  step: number // in 16ths from the start of the song
+  value: number // in the parameter's own unit
+}
+
+/** Parameter moves along the arrangement. See automation.ts. */
+export interface AutomationLane {
+  track: string // track id, or "master"
+  param: AutoParam
+  points: AutomationPoint[] // sorted by step; two on one step make a jump
+}
+
 export interface MidiMapping {
   kind: 'cc' | 'note'
   channel: number // 0..15, -1 = any
@@ -177,6 +194,7 @@ export interface Project {
   tracks: Track[]
   scenes: Scene[]
   arrangement: ArrangeBlock[]
+  automation: AutomationLane[] // plays with the arrangement
   macros: PerfMacro[]
   master: MasterParams
   midi: MidiMapping[]

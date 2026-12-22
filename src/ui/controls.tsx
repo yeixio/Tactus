@@ -1,9 +1,10 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useApp, useEngine } from '../state/store'
+import { explainAutomated, useAutomated } from './Automation'
 import type { TemplateIcon } from '../model/project'
 import {
   Building2, ChevronDown, ChevronUp, Circle, CodeXml, Coffee, Copy, Dices, Disc3, FilePlus2, ListMusic, MoonStar, Play, Plus,
-  Redo2, Square, SquareTerminal, Sunset, Undo2, WandSparkles, X, Zap, type LucideIcon,
+  Redo2, Spline, Square, SquareTerminal, Sunset, Undo2, WandSparkles, X, Zap, type LucideIcon,
 } from 'lucide-react'
 
 interface KnobProps {
@@ -18,13 +19,17 @@ interface KnobProps {
   color?: string
   format?: (v: number) => string
   learn?: string
+  /** Names the automated parameter for knobs that have no MIDI-learn target. */
+  automation?: string
   log?: boolean
   title?: string
   bipolar?: boolean
 }
 
-export function Knob({ value, min = 0, max = 1, def, label, onChange, onStart, size = 44, color = 'var(--accent)', format, learn, log, title, bipolar }: KnobProps) {
+export function Knob({ value: fixed, min = 0, max = 1, def, label, onChange, onStart, size = 44, color = 'var(--accent)', format, learn, automation, log, title, bipolar }: KnobProps) {
   const drag = useRef<{ y: number; v: number } | null>(null)
+  const auto = useAutomated(automation ?? learn)
+  const value = drag.current ? fixed : auto.value ?? fixed // an automated knob turns by itself
   const toN = (v: number) => (log ? Math.log(v / min) / Math.log(max / min) : (v - min) / (max - min))
   const fromN = (n: number) => { n = Math.min(1, Math.max(0, n)); return log ? min * Math.pow(max / min, n) : min + n * (max - min) }
   const n = Math.min(1, Math.max(0, toN(value)))
@@ -48,6 +53,7 @@ export function Knob({ value, min = 0, max = 1, def, label, onChange, onStart, s
           if (learning) return
           ;(e.target as Element).setPointerCapture(e.pointerId)
           drag.current = { y: e.clientY, v: n }
+          explainAutomated(auto.value)
           onStart?.()
         }}
         onPointerMove={(e) => {
@@ -63,14 +69,17 @@ export function Knob({ value, min = 0, max = 1, def, label, onChange, onStart, s
         <circle cx={size / 2} cy={size / 2} r={r - 6} fill="var(--knob-face)" />
         <line x1={size / 2} y1={size / 2} x2={size / 2 + (r - 9) * Math.sin((ang * Math.PI) / 180)} y2={size / 2 - (r - 9) * Math.cos((ang * Math.PI) / 180)} stroke="var(--text)" strokeWidth={2.5} strokeLinecap="round" />
       </svg>
-      {label && <div className="knob-label">{label}{mapped && <span className="midi-dot" title="Mapped to MIDI" />}</div>}
+      {label && <div className="knob-label">{label}{mapped && <span className="midi-dot" title="Mapped to MIDI" />}{auto.automated && <span className="auto-dot" title="Automated: edit the lane in the Studio's Timeline" />}</div>}
       <div className="knob-value">{format ? format(value) : value.toFixed(2)}</div>
     </div>
   )
 }
 
-export function Fader({ value, onChange, onStart, height = 120, learn, meter }: { value: number; onChange: (v: number) => void; onStart?: () => void; height?: number; learn?: string; meter?: string }) {
+export function Fader({ value: fixed, onChange, onStart, height = 120, learn, meter }: { value: number; onChange: (v: number) => void; onStart?: () => void; height?: number; learn?: string; meter?: string }) {
   const ref = useRef<HTMLDivElement>(null)
+  const [held, setHeld] = useState(false)
+  const auto = useAutomated(learn)
+  const value = held ? fixed : auto.value ?? fixed
   const learning = useApp((s) => s.learn)
   const learnTarget = useApp((s) => s.learnTarget)
   const set = (clientY: number) => {
@@ -81,12 +90,14 @@ export function Fader({ value, onChange, onStart, height = 120, learn, meter }: 
     <div className={`fader ${learning ? 'learnable' : ''} ${learnTarget === learn && learn ? 'learning' : ''}`} data-learn={learn} style={{ height }}>
       {meter && <Meter id={meter} vertical />}
       <div ref={ref} className="fader-track"
-        onPointerDown={(e) => { if (learning) return; (e.target as Element).setPointerCapture(e.pointerId); onStart?.(); set(e.clientY) }}
+        onPointerDown={(e) => { if (learning) return; (e.target as Element).setPointerCapture(e.pointerId); setHeld(true); explainAutomated(auto.value); onStart?.(); set(e.clientY) }}
+        onPointerUp={() => setHeld(false)} onPointerCancel={() => setHeld(false)}
         onPointerMove={(e) => { if (e.buttons & 1 && !learning) set(e.clientY) }}
         onDoubleClick={() => onChange(0.8)}>
         <div className="fader-fill" style={{ height: `${value * 100}%` }} />
         <div className="fader-cap" style={{ bottom: `calc(${value * 100}% - 6px)` }} />
         <div className="fader-unity" style={{ bottom: '80%' }} />
+        {auto.automated && <span className="auto-dot" title="Automated: edit the lane in the Studio's Timeline" />}
       </div>
     </div>
   )
@@ -134,7 +145,7 @@ export function NumberDrag({ value, min, max, step = 1, onChange, suffix, width 
 
 const ICONS = {
   play: Play, stop: Square, song: ListMusic, rec: Circle, plus: Plus, undo: Undo2, redo: Redo2, x: X,
-  dice: Dices, code: CodeXml, copy: Copy, up: ChevronUp, down: ChevronDown, wand: WandSparkles,
+  dice: Dices, code: CodeXml, copy: Copy, up: ChevronUp, down: ChevronDown, wand: WandSparkles, automation: Spline,
 } satisfies Record<string, LucideIcon>
 /** Transport glyphs read better solid; everything else uses the outline style. */
 const SOLID = new Set(['play', 'stop', 'rec'])
