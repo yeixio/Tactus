@@ -26,6 +26,8 @@ jobs:
           name: player
           path: dist-player
           if-no-files-found: error
+          # .nojekyll, which GitHub Pages needs, is a hidden file.
+          include-hidden-files: true
 
   publish:
     needs: build
