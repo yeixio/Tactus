@@ -7,7 +7,10 @@
 //   /privacy/   docs/apps-privacy.md
 //   /play/      the player that share links open (docs/sharing.md)
 //
-// site/ is copied as it is. The pictures in site/media are web-sized copies of
+// site/ is copied as it is. Its CNAME and .nojekyll files are for GitHub Pages,
+// which serves the site branch: the branch is replaced on every build, so the
+// custom domain has to come from the build and not from the repository's settings.
+// The pictures in site/media are web-sized copies of
 // the screenshots in docs/media; replace both when a screenshot changes.
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
