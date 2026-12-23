@@ -45,4 +45,4 @@ npm run player         # run it locally
 npm run build:player   # build it into dist-player/
 ```
 
-The [Player workflow](../.github/workflows/player.yml) builds it on every change to `main` and publishes it to the `site` branch, which any static host can serve. The address used in links is `PLAYER_URL` in [`src/brand.ts`](../src/brand.ts).
+The [Player workflow](../.github/workflows/player.yml) builds it on every change to `main` and publishes it to the `site` branch, which any static host can serve. The same build puts the rest of the website around it ([`scripts/build-site.mjs`](../scripts/build-site.mjs)): the landing page in [`site/`](../site), and this folder's language guide and privacy policy as pages. The address used in links is `PLAYER_URL` in [`src/brand.ts`](../src/brand.ts).
