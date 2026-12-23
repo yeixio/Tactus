@@ -22,6 +22,7 @@ All notable changes to Tactus are listed here. The format follows [Keep a Change
 
 ### Changed
 
+- On the Mac, closing the window keeps the song open, and **Window > Show Main Window** or the Dock icon brings it back.
 - A smoother, less metallic reverb (a feedback delay network in place of Freeverb).
 - Synth notes drift very slightly in pitch and start at free-running phases, and drum hits vary a little from hit to hit, so repeated notes sound less mechanical.
 - The deep house, lo-fi and drum and bass templates use the recorded kits, and lo-fi uses the piano.
