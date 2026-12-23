@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Tactus language: write music as code</title>
+    <meta name="description" content="The guide to the Tactus music language: tempo and key, tracks, clips, note patterns, drum lines, generators, scenes, the arrangement and automation." />
+    <link rel="canonical" href="https://tactus.yeix.io/language/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Tactus" />
+    <meta property="og:url" content="https://tactus.yeix.io/language/" />
+    <meta property="og:title" content="The Tactus language: write music as code" />
+    <meta property="og:description" content="The guide to the Tactus music language: tempo and key, tracks, clips, note patterns, drum lines, generators, scenes, the arrangement and automation." />
+    <meta property="og:image" content="https://tactus.yeix.io/media/social-preview.png" />
+    <meta name="theme-color" content="#17120f" />
+    <link rel="icon" href="../media/logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <body>
+    <header class="nav">
+      <a class="brand" href="../"><img src="../media/logo.svg" alt="" width="30" height="30" />Tactus</a>
+      <nav>
+        <a href="../language/" aria-current="page">The language</a>
+        <a href="https://github.com/yeixio/Tactus/releases">Download</a>
+        <a href="https://github.com/yeixio/Tactus">GitHub</a>
+        <a href="https://yeix.io/donate/tactus">Donate</a>
+      </nav>
+    </header>
+    <main class="wrap doc">
+<h1>The Tactus language</h1>
+<p>Every Tactus project can be read and written as text. The Code workspace shows one file per track plus <code>song.tac</code>, which holds the song-level settings, scenes and arrangement. Press <strong>Run</strong> (or <kbd>Ctrl/Cmd</kbd>+<kbd>Enter</kbd>) and the change lands on the next beat or bar while the music keeps playing. If the code has an error, it is underlined, and the last working version keeps playing.</p>
+<p>The Studio and the code edit the same song. Draw a note in the piano roll and the code updates. Run code and the Studio updates. Tracks and clips are matched by name, so renaming a clip in code is treated as a new clip.</p>
+<h2>A complete example</h2>
+<pre><code>tempo 122
+key &quot;A minor&quot;
+swing 0.08
+master volume 0.9 echo 3 feedback 0.35 space 0.6
+
+track Bass synth analog-bass {
+  warmth 0.6                 // smart controls, 0..1
+  cutoff 650                 // any synth setting
+  duck 0.45                  // sidechain ducking from the kick
+  clip Line 1 bar {
+    &quot;A1 ~ . A1 C2 . E2 . | A1+E2 . . G1! . . . .&quot;
+  }
+  clip Walk 4 bars = bass(&quot;Am F C G&quot;, walk, 7)
+}
+
+track Drums drums punchy {
+  pad kick tune -2 decay 0.8
+  clip Beat 1 bar {
+    kick four-on-floor
+    hat  &quot;..x. ..x. ..X. ..xo&quot;
+  }
+}
+
+scene Groove { Drums: Beat, Bass: Line }
+scene Walk   { Drums: Beat, Bass: Walk }
+arrange { Groove 8  Walk 8 }
+</code></pre>
+<p>Comments start with <code>//</code>.</p>
+<h2>Song settings</h2>
+<table>
+<thead>
+<tr>
+<th>Statement</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>tempo 122</code> (or <code>bpm 122</code>)</td>
+<td>Tempo in beats per minute.</td>
+</tr>
+<tr>
+<td><code>key &quot;A minor&quot;</code></td>
+<td>Root and scale. Scales: <code>major</code>, <code>minor</code>, <code>dorian</code>, <code>phrygian</code>, <code>lydian</code>, <code>mixolydian</code>, <code>harmonic minor</code>, <code>major pentatonic</code>, <code>minor pentatonic</code>, <code>blues</code>.</td>
+</tr>
+<tr>
+<td><code>swing 0.08</code></td>
+<td>Delays every second 16th, from 0 (straight) upward.</td>
+</tr>
+<tr>
+<td><code>guardrails on</code></td>
+<td>Safe mode: keeps sounds in pleasant ranges and snaps notes to the key. <code>off</code> gives full control.</td>
+</tr>
+<tr>
+<td><code>master volume 0.9 echo 3 feedback 0.35 space 0.6</code></td>
+<td>Master bus: volume, ping-pong delay time in 16th steps, delay feedback, reverb size.</td>
+</tr>
+</tbody></table>
+<h2>Tracks</h2>
+<pre><code>track &lt;Name&gt; &lt;synth|drums&gt; [preset] { ... }
+</code></pre>
+<p>Synth presets: <code>analog-bass</code>, <code>sub-bass</code>, <code>acid</code>, <code>reese</code>, <code>supersaw</code>, <code>square-lead</code>, <code>pluck</code>, <code>warm-pad</code>, <code>glass-pad</code>, <code>e-piano</code>, <code>grand-piano</code>, <code>soft-piano</code>, <code>lofi-piano</code>, <code>organ</code>, <code>bell</code>, <code>chord-stab</code>, <code>noise-riser</code>.</p>
+<p>Drum kits: <code>808</code>, <code>punchy</code>, <code>lofi</code>, <code>industrial</code> (synthesized), and <code>studio</code>, <code>house</code>, <code>boom-bap</code>, <code>electro</code>, <code>trap</code> (recorded).</p>
+<p>Inside a track you can set:</p>
+<ul>
+<li><strong>Smart controls</strong> from 0 to 1: <code>warmth</code>, <code>brightness</code>, <code>movement</code>, <code>space</code>, <code>energy</code>, <code>texture</code>. Each one moves several underlying parameters at once. They are defined in <a href="https://github.com/yeixio/Tactus/blob/main/src/model/sound.ts"><code>src/model/sound.ts</code></a>.</li>
+<li><strong>Mix:</strong> <code>volume</code>, <code>pan</code>, <code>reverb</code>, <code>delay</code>, <code>saturation</code>, <code>tone</code> (the DJ filter, negative is low-pass and positive is high-pass), <code>duck</code>, plus <code>mute</code> and <code>solo</code>, and <code>color &quot;#ff6b4a&quot;</code>.</li>
+<li><strong>Synth settings</strong> (synth tracks): <code>osc1</code>, <code>osc2</code> (<code>saw</code>, <code>square</code>, <code>triangle</code>, <code>sine</code>; <code>osc1</code> can also be <code>piano</code>), <code>osc2Semi</code>, <code>osc2Detune</code>, <code>oscMix</code>, <code>sub</code>, <code>noise</code>, <code>unison</code>, <code>spread</code>, <code>fm</code>, <code>cutoff</code>, <code>resonance</code>, <code>filterEnv</code>, <code>keyTrack</code>, <code>ampA</code>, <code>ampD</code>, <code>ampS</code>, <code>ampR</code>, <code>fltA</code>, <code>fltD</code>, <code>fltS</code>, <code>fltR</code>, <code>lfoRate</code>, <code>lfoCutoff</code>, <code>lfoPitch</code>, <code>glide</code>, <code>mono</code>, <code>drive</code>, <code>gain</code>, <code>chorus</code>.</li>
+<li><strong>Pads</strong> (drum tracks): <code>pad &lt;name&gt; tune -2 decay 0.8 gain 0.9 pan 0.1 sample &quot;my-kick.wav&quot;</code>. Pad names are <code>kick</code>, <code>snare</code>, <code>clap</code>, <code>hat</code>, <code>openhat</code>, <code>tom</code>, <code>rim</code>, <code>perc</code>.</li>
+</ul>
+<h2>Clips</h2>
+<pre><code>clip &lt;Name&gt; [length] { patterns }
+clip &lt;Name&gt; [length] = generator(args)
+</code></pre>
+<p>The length is <code>1 bar</code> (the default), <code>2 bars</code>, <code>3 beats</code> or <code>12 steps</code>, up to 16 bars. A step is a 16th note.</p>
+<h3>Note patterns (synth tracks)</h3>
+<p>Each token is one step. Bars can be separated with <code>|</code> for readability, which does nothing musically.</p>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>A1</code>, <code>C#3</code>, <code>Eb4</code></td>
+<td>Play a note.</td>
+</tr>
+<tr>
+<td><code>~</code></td>
+<td>Hold the previous note one more step.</td>
+</tr>
+<tr>
+<td><code>.</code></td>
+<td>Rest.</td>
+</tr>
+<tr>
+<td><code>A1+E2+A2</code></td>
+<td>A chord.</td>
+</tr>
+<tr>
+<td><code>C3!</code></td>
+<td>Accent (full velocity).</td>
+</tr>
+<tr>
+<td><code>C3?</code></td>
+<td>Soft.</td>
+</tr>
+<tr>
+<td><code>C3@0.6</code></td>
+<td>Exact velocity from 0 to 1.</td>
+</tr>
+</tbody></table>
+<h3>Drum lines (drum tracks)</h3>
+<p>A drum line is a pad name followed by a pattern string or a named line:</p>
+<pre><code>kick  four-on-floor
+snare &quot;....x.......x...&quot;
+hat   &quot;..x. ..x. ..X. ..xo&quot;
+</code></pre>
+<p>In patterns, <code>x</code> is a hit, <code>X</code> an accent, <code>o</code> a ghost note and <code>.</code> a rest. Spaces are ignored. A line shorter than the clip repeats.</p>
+<p>Named lines: <code>four-on-floor</code>, <code>backbeat</code>, <code>offbeat</code>, <code>sixteenths</code>, <code>eighths</code>, <code>dnb-kick</code>, <code>dnb-snare</code>, <code>breakbeat</code>, <code>trap-hats</code>, <code>shuffle</code>, <code>clave</code>, <code>half-time</code>.</p>
+<h2>Generators</h2>
+<p>A clip can be written as a generator call. The call is kept in the code, so the result is reproducible, and changing the seed gives a new idea. Editing a generated clip&#39;s notes by hand turns it into a normal clip with the notes written out.</p>
+<table>
+<thead>
+<tr>
+<th>Generator</th>
+<th>Tracks</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>drums(style, seed)</code></td>
+<td>drums</td>
+<td>A full groove. Styles: <code>house</code>, <code>techno</code>, <code>dnb</code>, <code>hiphop</code>, <code>trap</code>, <code>breakbeat</code>, <code>garage</code>, <code>ambient</code>.</td>
+</tr>
+<tr>
+<td><code>euclid(hits, steps, note, rotate)</code></td>
+<td>drums, synth</td>
+<td>Spreads hits as evenly as possible. <code>note</code> is a pad name or a note like <code>C2</code>.</td>
+</tr>
+<tr>
+<td><code>bass(chords, style, seed)</code></td>
+<td>synth</td>
+<td>A bassline that follows a progression. Styles: <code>root</code>, <code>octave</code>, <code>offbeat</code>, <code>pulse</code>, <code>walk</code>, <code>acid</code>.</td>
+</tr>
+<tr>
+<td><code>chords(chords, style)</code></td>
+<td>synth</td>
+<td>Voice-led chords, one per bar. Styles: <code>pad</code>, <code>stab</code>, <code>pulse</code>, <code>offbeat</code>.</td>
+</tr>
+<tr>
+<td><code>arp(chords, mode, seed)</code></td>
+<td>synth</td>
+<td>Arpeggiates a progression in 16ths. Modes: <code>up</code>, <code>down</code>, <code>updown</code>, <code>random</code>.</td>
+</tr>
+<tr>
+<td><code>melody(seed, density, octave)</code></td>
+<td>synth</td>
+<td>A scale-aware melody in the project key.</td>
+</tr>
+</tbody></table>
+<p>Chord progressions are written as a string of chord names, for example <code>&quot;Am F C G&quot;</code> or <code>&quot;Dm7 G7 Cmaj7&quot;</code>. Generators live in <a href="https://github.com/yeixio/Tactus/blob/main/src/model/generate.ts"><code>src/model/generate.ts</code></a>.</p>
+<h2>Scenes and the arrangement</h2>
+<pre><code>scene Groove { Drums: Beat, Bass: Line }
+arrange { Intro 4  Groove 8  Drop 16 }
+</code></pre>
+<p>A scene says which clip each track plays. Tracks left out of a scene are silent in it. The arrangement plays scenes in order for a number of bars, and it is what the Timeline shows and what a whole-song export renders.</p>
+<h2>Automation</h2>
+<pre><code>automate Bass tone &quot;1 -0.8, 9 0, 17 0.5&quot;
+automate Bass volume &quot;1 0, 5 0.8&quot;
+automate master volume &quot;29 0.85, 33 0&quot;
+</code></pre>
+<p>An <code>automate</code> line moves one setting along the arrangement. Each point is a position and a value, and the value ramps from one point to the next. A position is a bar, <code>bar.beat</code> or <code>bar.beat.sixteenth</code>, counted from 1 like the transport, so <code>5.3</code> is the third beat of bar 5. Two points at the same position make a jump. Before the first point and after the last one, the value holds.</p>
+<ul>
+<li><strong>Tracks:</strong> <code>volume</code>, <code>pan</code>, <code>reverb</code>, <code>delay</code>, <code>saturation</code>, <code>tone</code>, <code>duck</code>, and on synth tracks <code>cutoff</code> (in Hz) and <code>resonance</code>.</li>
+<li><strong>Master:</strong> <code>volume</code>, <code>feedback</code>, <code>space</code>.</li>
+</ul>
+<p>Automation plays with the arranged song and in whole-song exports. When you launch clips and scenes, the settings keep their normal values. In the Studio, automation shows as lanes in the Timeline. Moving, resizing or removing a section there takes its automation along. In code, positions always count from the start of the song.</p>
+<h2>Known limits</h2>
+<ul>
+<li>Comments are not kept when the Studio re-prints the code after a visual edit.</li>
+<li>There are no variables, functions or loops yet. &quot;Custom instruments and effects written in code&quot; is on the roadmap.</li>
+</ul>
+
+    </main>
+    <footer>
+      <span>Tactus is free software under the MIT license.</span>
+      <span>Made by <a href="https://yeix.io">Yeix</a> in Juneau, Alaska.</span>
+      <span><a href="../">Home</a> · <a href="../language/">The language</a> · <a href="../privacy/">Privacy</a> · <a href="https://github.com/yeixio/Tactus/blob/main/docs/language.md">Edit this page on GitHub</a></span>
+    </footer>
+  </body>
+</html>

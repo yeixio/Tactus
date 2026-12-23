@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tactus: make music with code, knobs and scenes</title>
+    <meta name="description" content="Tactus is a free, open source music studio for Mac, Windows and Linux: a clip and scene studio, a live-coding language, a sound design lab and a performance view, all playing from one audio engine." />
+    <link rel="canonical" href="https://tactus.yeix.io/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Tactus" />
+    <meta property="og:url" content="https://tactus.yeix.io/" />
+    <meta property="og:title" content="Tactus: make music with code, knobs and scenes" />
+    <meta property="og:description" content="A free, open source music studio with a live-coding language. Change the code and the music changes on the next bar." />
+    <meta property="og:image" content="https://tactus.yeix.io/media/social-preview.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#17120f" />
+    <link rel="icon" href="media/logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="site.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Tactus",
+        "description": "A free, open source music studio with a live-coding language, a sound design lab and a performance view.",
+        "url": "https://tactus.yeix.io/",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "macOS, Windows, Linux",
+        "license": "https://opensource.org/license/mit",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "publisher": { "@type": "Organization", "name": "Yeix.io LLC", "url": "https://yeix.io" }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="nav">
+      <a class="brand" href="./"><img src="media/logo.svg" alt="" width="30" height="30" />Tactus</a>
+      <nav>
+        <a href="language/">The language</a>
+        <a href="https://github.com/yeixio/Tactus/releases">Download</a>
+        <a href="https://github.com/yeixio/Tactus">GitHub</a>
+        <a href="https://yeix.io/donate/tactus">Donate</a>
+      </nav>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <p class="eyebrow">Free, open source music studio</p>
+        <h1>Make music with code, knobs and scenes. <em>All live.</em></h1>
+        <p class="lede">
+          Tactus is a studio, a live-coding language, a sound design lab and a performance view, all playing from one
+          audio engine. Change anything and it lands on the next bar while the music keeps playing.
+        </p>
+        <div class="ctas">
+          <a class="button primary" href="https://github.com/yeixio/Tactus/releases">Download Tactus</a>
+          <a class="button" href="language/">Read the language guide</a>
+        </div>
+        <div class="shot">
+          <img src="media/studio.webp" width="1440" height="900" alt="The Tactus Studio: a grid of clips and scenes, a piano roll and smart controls" />
+        </div>
+      </section>
+
+      <section class="ways">
+        <div>
+          <h3>Discover</h3>
+          <p>Pick a genre and a mood and it starts playing. Shape it with smart controls like Warmth, Space and Energy, or ask the inspiration engine for a groove, a bassline or a melody.</p>
+        </div>
+        <div>
+          <h3>Develop</h3>
+          <p>Every track is a small text file. Change it and press Run: the change lands on the next bar while the music keeps playing. A mistake never stops the music.</p>
+        </div>
+        <div>
+          <h3>Perform</h3>
+          <p>Big scene buttons, performance macros (Build, Drop, Atmosphere, Chaos), MIDI learn for any knob, and a record button that captures your set to WAV.</p>
+        </div>
+      </section>
+
+      <section class="section code">
+        <div>
+          <h2>One song, as a studio or as text</h2>
+          <p>
+            Draw notes in the piano roll and the code updates. Edit the code and the Studio updates. Both edit the same
+            song, so you can move between them whenever you like.
+          </p>
+          <p>
+            Projects are folders of readable <code>.tac</code> files, ready for git.
+            <a href="language/">The language guide</a> covers tracks, clips, patterns, generators, scenes and automation.
+          </p>
+        </div>
+        <pre><code>tempo 122
+key "A minor"
+
+track Bass synth analog-bass {
+  warmth 0.6
+  clip Line 1 bar {
+    "A1 ~ . A1 C2 . E2 . | A1+E2 . . G1! . . . ."
+  }
+  clip Walk 4 bars = bass("Am F C G", walk, 7)
+}
+
+track Drums drums punchy {
+  clip Beat 1 bar {
+    kick four-on-floor
+    hat  "..x. ..x. ..X. ..xo"
+  }
+}
+
+scene Groove { Drums: Beat, Bass: Line }
+arrange { Groove 8 }</code></pre>
+      </section>
+
+      <section>
+        <article class="feature">
+          <div class="copy">
+            <h2>Live code that can't crash the set</h2>
+            <p>Runs apply on the next beat or bar. Errors are underlined in the editor while the last working version keeps playing, and the event monitor shows which clip and step played each note.</p>
+          </div>
+          <div class="shot"><img src="media/code.webp" width="1440" height="900" loading="lazy" alt="The Code workspace, with the drum track as text and the live event monitor" /></div>
+        </article>
+        <article class="feature flip">
+          <div class="copy">
+            <h2>A synth with the hard parts up front</h2>
+            <p>The Instrument Lab puts smart controls first, with the full synth behind them: oscillators, FM, unison, a filter, two envelopes, an LFO and glide. There's an 8-pad drum sampler with four kits, and you can drag in your own samples.</p>
+          </div>
+          <div class="shot"><img src="media/lab-synth.webp" width="1440" height="900" loading="lazy" alt="The Instrument Lab with the full synthesizer controls" /></div>
+        </article>
+        <article class="feature">
+          <div class="copy">
+            <h2>Drums you can paint</h2>
+            <p>Paint hits in the step sequencer, right-click for accents, and generate grooves in house, techno, drum and bass, hip-hop and more. A generated groove never overwrites your original.</p>
+          </div>
+          <div class="shot"><img src="media/step-sequencer.webp" width="1440" height="900" loading="lazy" alt="The drum step sequencer" /></div>
+        </article>
+        <article class="feature flip">
+          <div class="copy">
+            <h2>Built to be played</h2>
+            <p>Launch scenes on the beat or bar, ride the faders and macros, and map it all to your MIDI controller. Mappings save with the project.</p>
+          </div>
+          <div class="shot"><img src="media/perform.webp" width="1440" height="900" loading="lazy" alt="The Perform view, with scene launchers, faders and macros" /></div>
+        </article>
+        <article class="feature">
+          <div class="copy">
+            <h2>From loop to finished song</h2>
+            <p>Arrange scenes on the timeline and play from any section. Export WAV, rendered by the same engine you hear, or MIDI files to finish the song in Ableton Live, Logic or any other DAW.</p>
+          </div>
+          <div class="shot"><img src="media/timeline.webp" width="1440" height="900" loading="lazy" alt="The timeline, arranging scenes into a song" /></div>
+        </article>
+      </section>
+
+      <section class="section">
+        <h2>Also in the box</h2>
+        <ul class="list">
+          <li><strong>Musical guardrails</strong>Safe mode keeps sounds in pleasant ranges and snaps notes to the key. Turn it off for full control.</li>
+          <li><strong>Record what you play</strong>Play the pads, your computer keyboard or a MIDI keyboard, and the notes land in the clip in time.</li>
+          <li><strong>Effects and mixing</strong>Drive, a DJ filter, sidechain ducking, echo and reverb sends, and a master compressor and limiter.</li>
+          <li><strong>Share a link</strong>Anyone can hear your song in their browser and see how it's made. The song travels inside the link.</li>
+          <li><strong>MIDI in and out</strong>Open a MIDI file as a new song, or export a song, a scene or a clip.</li>
+          <li><strong>Private</strong>No account, no analytics and no ads. Your songs stay on your computer.</li>
+        </ul>
+      </section>
+
+      <section class="section get">
+        <h2>Get Tactus</h2>
+        <p>
+          Tactus is free for Mac, Windows and Linux, under the MIT license. It's at an early version: the core loop of
+          making, coding and performing a song works end to end, and the
+          <a href="https://github.com/yeixio/Tactus#roadmap">roadmap</a> says what's next. The Mac build isn't signed
+          yet, so right-click the app and choose Open the first time.
+        </p>
+        <div class="ctas">
+          <a class="button primary" href="https://github.com/yeixio/Tactus/releases">Download for Mac, Windows or Linux</a>
+          <a class="button" href="https://apps.apple.com/app/id6839288080">Tactus Go for iPhone and iPad</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Tactus is free software under the MIT license.</span>
+      <span>Made by <a href="https://yeix.io">Yeix</a> in Juneau, Alaska.</span>
+      <span><a href="language/">The language</a> · <a href="privacy/">Privacy</a> · <a href="https://github.com/yeixio/Tactus/issues">Issues</a> · <a href="https://yeix.io/donate/tactus">Donate</a></span>
+    </footer>
+  </body>
+</html>

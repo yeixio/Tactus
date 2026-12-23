@@ -1,0 +1,296 @@
+/* The Tactus website (site/). Colours follow the app's logo. */
+:root {
+  --bg: #17120f;
+  --bg-2: #211a16;
+  --line: #3a2f29;
+  --text: #f6efe9;
+  --muted: #b9aca2;
+  --accent: #ff7a45;
+  --accent-2: #ffd2a8;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+a {
+  color: var(--accent-2);
+}
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  margin: 0 0 0.5em;
+}
+p {
+  margin: 0 0 1em;
+  color: var(--muted);
+}
+.wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 1.15rem;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.nav nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+.nav nav a {
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.nav nav a:hover,
+.nav nav a[aria-current='page'] {
+  color: var(--text);
+}
+.hero {
+  text-align: center;
+  padding: 72px 0 24px;
+}
+.eyebrow {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hero h1 {
+  font-size: clamp(2.3rem, 6vw, 4.2rem);
+  letter-spacing: -0.02em;
+}
+.hero h1 em {
+  color: var(--accent);
+  font-style: normal;
+}
+.lede {
+  max-width: 680px;
+  margin: 0 auto 1.8em;
+  font-size: 1.15rem;
+}
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.button {
+  display: inline-block;
+  padding: 12px 22px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.button:hover {
+  background: var(--bg-2);
+}
+.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #17120f;
+}
+.button.primary:hover {
+  background: var(--accent-2);
+}
+.shot {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg-2);
+  box-shadow: 0 30px 80px -24px rgb(0 0 0 / 0.8);
+}
+.hero .shot {
+  margin-top: 52px;
+}
+.ways {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+  padding: 72px 0 8px;
+}
+.ways h3 {
+  color: var(--accent);
+  font-size: 1.2rem;
+}
+.feature {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 48px;
+  align-items: center;
+  padding: 44px 0;
+}
+.feature.flip .copy {
+  order: 2;
+}
+.feature h2,
+.section h2 {
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+}
+.section {
+  padding: 56px 0;
+}
+.code {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: center;
+}
+pre {
+  margin: 0;
+  padding: 18px 20px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-2);
+  color: var(--text);
+  font: 0.88rem/1.55 var(--mono);
+}
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+.list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list li {
+  color: var(--muted);
+}
+.list strong {
+  display: block;
+  color: var(--text);
+}
+.get {
+  text-align: center;
+}
+.get p {
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+footer {
+  margin-top: 40px;
+  padding: 28px 24px 40px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+footer span {
+  display: block;
+  margin-bottom: 6px;
+}
+
+/* Pages made from the Markdown in docs/ (scripts/build-site.mjs). */
+.doc {
+  max-width: 820px;
+  padding-top: 48px;
+  padding-bottom: 40px;
+}
+.doc h1 {
+  font-size: clamp(2rem, 5vw, 2.8rem);
+}
+.doc h2 {
+  margin-top: 1.8em;
+  font-size: 1.5rem;
+}
+.doc h3 {
+  margin-top: 1.4em;
+  font-size: 1.15rem;
+}
+.doc li {
+  margin-bottom: 0.4em;
+  color: var(--muted);
+}
+.doc pre {
+  margin-bottom: 1em;
+}
+.doc table {
+  display: block;
+  width: 100%;
+  margin-bottom: 1em;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.doc th,
+.doc td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.doc td {
+  color: var(--muted);
+}
+.doc :not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--bg-2);
+  color: var(--text);
+}
+kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font: 0.85em var(--mono);
+}
+
+@media (max-width: 860px) {
+  .ways,
+  .code,
+  .list {
+    grid-template-columns: 1fr;
+  }
+  .feature {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 28px 0;
+  }
+  .feature.flip .copy {
+    order: 0;
+  }
+  .hero {
+    padding-top: 48px;
+  }
+}
