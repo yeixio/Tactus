@@ -40,7 +40,7 @@
     "dist:linux": "npm run build && electron-builder --linux",
     "web": "vite",
     "player": "vite --config vite.player.config.ts",
-    "build:player": "tsc --noEmit && vite build --config vite.player.config.ts"
+    "build:player": "tsc --noEmit && vite build --config vite.player.config.ts && node scripts/build-site.mjs"
   },
   "build": {
     "appId": "io.tactus.app",
@@ -91,6 +91,7 @@
     "esbuild": "^0.28.2",
     "immer": "^11.2.10",
     "lucide-react": "1.81.0",
+    "marked": "^18.4.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
