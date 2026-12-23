@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron'
 import { promises as fs, existsSync } from 'node:fs'
 import path from 'node:path'
 
@@ -99,6 +99,39 @@ async function saveProject(a: SaveArgs, win: BrowserWindow | null) {
   return dir
 }
 
+let quitting = false
+
+function showMainWindow() {
+  const win = BrowserWindow.getAllWindows()[0]
+  if (!win) { createWindow(); return }
+  if (win.isMinimized()) win.restore()
+  win.show()
+}
+
+// The Mac menu bar stays when the window is closed, so it needs a way to bring
+// the window back (App Review guideline 4). Other platforms quit with the
+// window and keep Electron's default menu.
+function setMacMenu() {
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { role: 'appMenu' },
+    { role: 'fileMenu' },
+    { role: 'editMenu' },
+    { role: 'viewMenu' },
+    {
+      role: 'window',
+      label: 'Window',
+      submenu: [
+        { role: 'minimize' },
+        { role: 'zoom' },
+        { type: 'separator' },
+        { id: 'show-main-window', label: 'Show Main Window', click: showMainWindow },
+        { type: 'separator' },
+        { role: 'front' },
+      ],
+    },
+  ]))
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1440,
@@ -118,6 +151,19 @@ function createWindow() {
   const devUrl = process.env.VITE_DEV_SERVER_URL
   if (devUrl) win.loadURL(devUrl)
   else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
+  // On the Mac, closing the window only hides it: the song, its undo history
+  // and playback stay as they were until the window is shown again.
+  if (process.platform === 'darwin') {
+    win.on('close', (e) => {
+      if (quitting) return
+      e.preventDefault()
+      if (win.isFullScreen()) {
+        // hiding a full screen window leaves an empty black space behind
+        win.once('leave-full-screen', () => win.hide())
+        win.setFullScreen(false)
+      } else win.hide()
+    })
+  }
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' } })
   return win
 }
@@ -162,8 +208,11 @@ app.whenReady().then(() => {
     await fs.writeFile(r.filePath, Buffer.from(data))
     return r.filePath
   })
+  if (process.platform === 'darwin') setMacMenu()
   createWindow()
-  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow() })
+  app.on('activate', showMainWindow)
 })
+
+app.on('before-quit', () => { quitting = true })
 
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
